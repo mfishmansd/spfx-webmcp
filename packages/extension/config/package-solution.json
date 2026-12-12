@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-webmcp",
+    "id": "b2ed2c18-9c0a-4f3d-8a3b-de89b1944536",
+    "version": "0.1.1.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "spfx-webmcp contributors",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Offers SharePoint to browser AI agents as WebMCP tools."
+      },
+      "longDescription": {
+        "default": "Registers WebMCP tools on every modern page so that browser AI agents can read SharePoint and, if an administrator allows it, make changes the user confirms. Tools run as the current user."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "SharePoint tools for AI agents (WebMCP)",
+        "description": "Offers SharePoint to browser AI agents as WebMCP tools.",
+        "id": "65e4ee69-4301-468e-9379-aa2360009221",
+        "version": "0.1.1.0",
+        "assets": {
+          "elementManifests": [
+            "elements.xml",
+            "ClientSideInstance.xml"
+          ]
+        }
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-webmcp.sppkg"
+  }
+}

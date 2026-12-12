@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-webmcp-sample-custom-tools",
+    "id": "850f4414-3bea-49ca-b39f-32c565b56c72",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "spfx-webmcp contributors",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Sample web part that adds its own WebMCP tool."
+      },
+      "longDescription": {
+        "default": "Shows how any SPFx solution can add a tool to the shared spfx-webmcp registry."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Team contacts (WebMCP sample)",
+        "description": "Sample web part that adds its own WebMCP tool.",
+        "id": "7fc36646-0ca7-4b90-9925-0e0a00d1cb44",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-webmcp-sample-custom-tools.sppkg"
+  }
+}

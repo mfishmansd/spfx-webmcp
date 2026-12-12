@@ -1,0 +1,29 @@
+import type { ToolDefinition } from 'spfx-webmcp';
+import type { SharePointContext } from '../sharepoint/client';
+import { addListItem } from './addListItem';
+import { checkPermission } from './checkPermission';
+import { createPageFromTemplate } from './createPageFromTemplate';
+import { getCurrentPage } from './getCurrentPage';
+import { getPageMetadata } from './getPageMetadata';
+import { getSiteInfo } from './getSiteInfo';
+import { queryList } from './queryList';
+import { search } from './search';
+import { setPageMetadata } from './setPageMetadata';
+
+// Each tool has its own input type. The registry validates input before a tool sees it.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyTool = ToolDefinition<any>;
+
+export function createStandardTools(context: SharePointContext): AnyTool[] {
+  return [
+    getCurrentPage(context),
+    getPageMetadata(context),
+    search(context),
+    queryList(context),
+    checkPermission(context),
+    getSiteInfo(context),
+    setPageMetadata(context),
+    createPageFromTemplate(context),
+    addListItem(context)
+  ];
+}

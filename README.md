@@ -1,0 +1,205 @@
+# spfx-webmcp
+
+Expose SharePoint to browser AI agents as [WebMCP](https://github.com/webmachinelearning/webmcp) tools.
+
+WebMCP is a proposed browser API that lets a page offer functions to an AI agent, each with a description and a JSON Schema. This project brings it to SharePoint Framework (SPFx):
+
+- **An extension** that administrators deploy tenant-wide, with nine ready-made SharePoint tools.
+- **A library** that lets any SPFx web part or extension add its own tools to the same registry.
+- **An inspector web part** for developers to see and run every tool on a page.
+
+> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. All nine tools have run on one live development tenant. It has not been used in production, so start in a development tenant.
+
+## Tools
+
+| Tool | Access | What it does |
+|---|---|---|
+| `sp.page.getCurrent` | Read | Title, URL, description and text of the page the user is viewing |
+| `sp.page.getMetadata` | Read | Author, dates, version and editable columns of a site page |
+| `sp.search.query` | Read | SharePoint Search with keywords or KQL |
+| `sp.list.query` | Read | List items with chosen columns, filter, sorting and paging |
+| `sp.user.checkPermission` | Read | Whether the user may do something on a site, list, item or page |
+| `sp.site.getInfo` | Read | Site details and its lists and libraries |
+| `sp.page.setMetadata` | **Write** | Changes a page's title, description or other columns |
+| `sp.page.createFromTemplate` | **Write** | Creates a draft page from a page template |
+| `sp.list.addItem` | **Write** | Adds an item to a list |
+
+Only the read tools are on by default. Neither page tool publishes anything.
+
+## Browser and agent support
+
+As of December 2026. Sources and evidence are in [docs/research.md](docs/research.md).
+
+| Browser or agent | Works with these tools? |
+|---|---|
+| ChatGPT desktop app (built-in browser) | Yes, finds tools by itself |
+| Opera AI, Opera Neon | Yes |
+| Brave Leo | Expected in the stable release on January 5, 2027 |
+| **Claude in Chrome** | **Only when asked.** It does not find WebMCP tools by itself ([open request](https://github.com/anthropics/claude-code/issues/76809)). See [Use it with Claude in Chrome](#use-it-with-claude-in-chrome) |
+| **Copilot in Edge** | **Not yet** |
+| Gemini in Chrome | Expected in early 2027 |
+
+Chrome and Edge also need WebMCP switched on, in one of these ways:
+
+- **For yourself:** enable `chrome://flags/#enable-webmcp-testing` or `edge://flags/#enable-webmcp-testing` and restart.
+- **For a pilot group:** register `https://<tenant>.sharepoint.com` for the [Chrome](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) or [Edge](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a) origin trial and add the token to `originTrialTokens`. This has not been verified on SharePoint yet.
+
+Without WebMCP the extension does nothing visible and the page works as usual.
+
+## Install for a tenant
+
+You need to be a SharePoint administrator.
+
+1. Build `spfx-webmcp.sppkg` (see [Build](#build)).
+2. In the SharePoint admin center, go to **More features > Apps > Open** and upload the package.
+3. Choose **Enable this app and add it to all sites**. To try it on one site first, choose **Only enable this app** and add the app to that site.
+4. To change the settings, open the app catalog site, then **Site contents > Tenant Wide Extensions**, and edit **Component Properties** of *SharePoint tools for AI agents (WebMCP)*.
+
+The package requests no API permissions, so there is nothing to approve.
+
+### Settings
+
+```json
+{
+  "enabledTools": ["sp.page.getCurrent", "sp.search.query", "sp.list.addItem"],
+  "confirmWrites": true
+}
+```
+
+| Property | Default | Meaning |
+|---|---|---|
+| `enabledTools` | All read tools | The standard tools to offer. Write tools must be listed to be available. `[]` turns all of them off |
+| `confirmWrites` | `true` | Ask the user before every write. Applies to all solutions on the page |
+| `confirmationTimeoutSeconds` | `120` | How long to wait for an answer, up to 600 |
+| `originTrialTokens` | None | Chrome or Edge origin trial tokens |
+| `usePolyfill` | `false` | Provide the API in browsers without it. Built-in agents still do not see the tools, but page scripts do |
+| `debug` | `false` | Log full exceptions to the browser console. They can contain sensitive data |
+
+These settings apply to every site. Adding the extension to a single site with other settings has no effect while it is deployed tenant-wide, because the tenant-wide copy starts last and replaces the other one's tools.
+
+`enabledTools` covers the standard tools only. Tools from other solutions are controlled by deploying or removing those solutions.
+
+## Add tools from your own solution
+
+> The package is not on npm yet. Until it is, run `npm pack -w spfx-webmcp` here and install the resulting file.
+
+```bash
+npm install spfx-webmcp
+```
+
+```ts
+import { getToolRegistry, ToolError, type ToolHandle } from 'spfx-webmcp';
+
+export default class NewsWebPart extends BaseClientSideWebPart<{}> {
+  private _tool: ToolHandle | undefined;
+
+  protected async onInit(): Promise<void> {
+    await super.onInit();
+    this._tool = getToolRegistry().register<{ category: string }>(
+      {
+        name: 'contoso.news.list',
+        title: 'List news',
+        description: 'Returns the latest news posts in a category.',
+        access: 'read',
+        inputSchema: {
+          type: 'object',
+          properties: { category: { type: 'string', description: 'News category.' } },
+          required: ['category'],
+          additionalProperties: false
+        },
+        execute: async ({ category }) => {
+          const posts = await this._news.getLatest(category);
+          if (!posts) {
+            throw new ToolError('NOT_FOUND', `There is no category called "${category}".`);
+          }
+          return { posts };
+        }
+      },
+      { owner: this.manifest.id }
+    );
+  }
+
+  protected onDispose(): void {
+    this._tool?.unregister();
+    super.onDispose();
+  }
+}
+```
+
+Good to know:
+
+- **Names** need a namespace, such as `contoso.news.list`. Two solutions cannot use the same name: the second `register` call throws a `ToolRegistrationError`.
+- **`access: 'write'`** makes the registry ask the user first. Add `prepare` to check the input and describe the exact change in the dialog.
+- **Input** is validated against your schema before `execute` runs.
+- **Results** always arrive as `{ ok: true, data }` or `{ ok: false, error: { code, message } }`. Throw `ToolError` for problems the agent should know about. Any other exception becomes a generic message with a correlation id.
+- **Always unregister** in `onDispose`. SharePoint changes pages without reloading, so tools would otherwise outlive your component.
+- **Application customizers** can be started again without being disposed. Register with `onExisting: 'replace'` there.
+- **Writing without the extension:** write tools need something that can ask the user. If the extension may not be deployed, add your own dialog with `addConfirmationProvider`, for example `createFluentConfirmationProvider()` from `spfx-webmcp/fluent` (React 18 and Fluent UI 8).
+
+A complete example is in [samples/webpart-custom-tools](samples/webpart-custom-tools). For one with write tools and a page that reacts to the agent, see the [help desk demo](samples/help-desk).
+
+## Try the tools
+
+### Tool inspector
+
+Deploy `spfx-webmcp-tool-inspector.sppkg` and add the **WebMCP tool inspector** web part to a page. It shows every registered tool, its schema and whether the browser accepted it, and runs tools with JSON you enter. It works in any browser, with or without WebMCP.
+
+### Help desk demo
+
+A request board that changes in front of you while you talk to an agent. See the [two-minute demo script](samples/help-desk/README.md).
+
+### Chart explorer demo
+
+A chart that you and an agent look at together. Click a point, ask "why is this one so low?", and the agent knows which one you mean. See the [two-minute demo script](samples/chart-explorer/README.md).
+
+### Use it with Claude in Chrome
+
+Switch on the browser flag, or set `usePolyfill` to `true`. Open a SharePoint page and ask:
+
+> This page has WebMCP tools. Use page JavaScript to list them with `await document.modelContext.getTools()`, and run one with `await document.modelContext.executeTool(tool, input)`. Then find the five most recently changed items in the "Tasks" list. If a confirmation dialog appears, leave it for me.
+
+## Security model
+
+- **Runs as the user.** Tools use the signed-in user's browser session and SharePoint's own permission checks. There is no elevation, no app-only access and no service of our own.
+- **Stays in SharePoint.** The only requests go to the current SharePoint site. An agent receives the results, so its provider's data terms apply to whatever it reads.
+- **Off unless allowed.** Write tools must be on the administrator's allowlist.
+- **Asks before writing.** The dialog shows the exact target and values, and what was confirmed is what runs.
+- **Says little when it fails.** Agents never see raw exceptions or SharePoint response bodies.
+
+Know the limits:
+
+- **The confirmation dialog is a guard against mistakes, not a security boundary.** An agent that can click on the page can click **Allow**. One that can run page scripts can call SharePoint directly, or turn confirmation off, with or without this project. SharePoint permissions are the real boundary.
+- **Page content can contain instructions aimed at the agent** (prompt injection). Tools mark SharePoint content as untrusted, but it is up to the agent to respect that. Be careful about enabling write tools on sites where many people can edit.
+
+## Build
+
+Requires Node.js 22.14+, 24 or 26.
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+| Package | Output |
+|---|---|
+| [packages/core](packages/core) | The `spfx-webmcp` library |
+| [packages/extension](packages/extension) | `packages/extension/sharepoint/solution/spfx-webmcp.sppkg` |
+| [samples/webpart-custom-tools](samples/webpart-custom-tools) | `samples/webpart-custom-tools/sharepoint/solution/spfx-webmcp-sample-custom-tools.sppkg` |
+| [samples/tool-inspector](samples/tool-inspector) | `samples/tool-inspector/sharepoint/solution/spfx-webmcp-tool-inspector.sppkg` |
+| [samples/help-desk](samples/help-desk) | `samples/help-desk/sharepoint/solution/spfx-webmcp-help-desk.sppkg` |
+| [samples/chart-explorer](samples/chart-explorer) | `samples/chart-explorer/sharepoint/solution/spfx-webmcp-chart-explorer.sppkg` |
+
+See [docs/architecture.md](docs/architecture.md) for how the parts fit together.
+
+## Credits
+
+- **[Elio Struyf](https://www.eliostruyf.com)** inspired this project with his demo, [Supporting WebMCP within an SPFx extension](https://www.youtube.com/watch?v=A1FOT8UYRCg).
+- **[Mohamad Hijazi](https://github.com/mohamadhijazi)** explored the same idea in [SPWebMCP](https://github.com/mohamadhijazi/SPWebMCP), a script for Site Assets with tools for lists.
+- **[Valeras Narbutas](https://github.com/ValerasNarbutas)** proposed a [PnP sample](https://github.com/pnp/sp-dev-fx-webparts/pull/6662) of a web part with a WebMCP tool.
+
+No code from these projects is used here. What this one adds is a registry shared between solutions, tenant-wide deployment, an administrator allowlist, and confirmation before writes.
+
+## License
+
+[MIT](LICENSE). The extension bundles the [W3C WebMCP polyfill](https://github.com/w3c-oss/webmcp-polyfill), which is licensed under Apache-2.0.

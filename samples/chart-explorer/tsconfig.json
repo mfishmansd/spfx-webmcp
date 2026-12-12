@@ -1,0 +1,13 @@
+{
+  "extends": "@microsoft/spfx-web-build-rig/profiles/default/tsconfig-base.json",
+  // The rig's paths are relative to a non-hoisted node_modules, so npm workspaces must restate them.
+  "compilerOptions": {
+    "target": "es2019",
+    "lib": ["dom", "dom.iterable", "es2020"],
+    "outDir": "./lib",
+    "rootDir": "./src",
+    "rootDirs": ["./src", "./temp/loc-ts", "./temp/sass-ts", "./temp/static-asset-ts"],
+    "typeRoots": ["../../node_modules/@types"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

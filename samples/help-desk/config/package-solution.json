@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-webmcp-help-desk",
+    "id": "ff8210ba-fa63-40f6-8938-b14bfc340996",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "spfx-webmcp contributors",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Help desk board that people and AI agents use together."
+      },
+      "longDescription": {
+        "default": "Demonstration of a web part that shares its own WebMCP tools with browser AI agents. Uses made-up requests in a SharePoint list."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Help desk (WebMCP demo)",
+        "description": "Help desk board that people and AI agents use together.",
+        "id": "2bacd508-d645-4d70-964e-d2c8fbaca183",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-webmcp-help-desk.sppkg"
+  }
+}

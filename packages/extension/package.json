@@ -1,0 +1,45 @@
+{
+  "name": "@spfx-webmcp/extension",
+  "version": "0.1.1",
+  "private": true,
+  "engines": {
+    "node": ">=22.14.0 <23.0.0 || >=24.0.0 <25.0.0 || >=26.0.0 <27.0.0"
+  },
+  "scripts": {
+    "build": "heft --unmanaged test --clean --production && heft --unmanaged package-solution --production",
+    "clean": "heft --unmanaged clean",
+    "start": "heft --unmanaged start --clean",
+    "test": "tsc -p tsconfig.test.json && jest"
+  },
+  "dependencies": {
+    "tslib": "2.3.1",
+    "@microsoft/sp-core-library": "1.24.2",
+    "@microsoft/sp-application-base": "1.24.2",
+    "spfx-webmcp": "0.1.0",
+    "@fluentui/react": "^8.106.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@pnp/core": "^4.23.0",
+    "@pnp/queryable": "^4.23.0",
+    "@pnp/sp": "^4.23.0",
+    "@microsoft/sp-page-context": "1.24.2",
+    "@w3c/webmcp-polyfill": "0.2.2"
+  },
+  "devDependencies": {
+    "@microsoft/eslint-plugin-spfx": "1.24.2",
+    "@microsoft/eslint-config-spfx": "1.24.2",
+    "@microsoft/spfx-web-build-rig": "1.24.2",
+    "@microsoft/spfx-heft-plugins": "1.24.2",
+    "@rushstack/heft": "1.3.2",
+    "@types/jest": "30.0.0",
+    "@types/webpack-env": "~1.15.2",
+    "css-loader": "~7.1.2",
+    "eslint": "9.37.0",
+    "typescript": "~5.8.0",
+    "@microsoft/sp-module-interfaces": "1.24.2",
+    "@types/react": "18.2.79",
+    "@types/react-dom": "18.2.25"
+  },
+  "description": "Application customizer that registers the standard SharePoint WebMCP tools.",
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/spfx-serve.schema.json",
+  "port": 4321,
+  "https": true,
+  "serveConfigurations": {
+    "default": {
+      "pageUrl": "https://{tenantDomain}/SitePages/Home.aspx",
+      "customActions": {
+        "82703cf6-d854-4811-bc78-0db08f2ddc86": {
+          "location": "ClientSideExtension.ApplicationCustomizer",
+          "properties": {
+            "enabledTools": [
+              "sp.page.getCurrent",
+              "sp.page.getMetadata",
+              "sp.search.query",
+              "sp.list.query",
+              "sp.user.checkPermission",
+              "sp.site.getInfo",
+              "sp.page.setMetadata",
+              "sp.page.createFromTemplate",
+              "sp.list.addItem"
+            ],
+            "debug": true
+          }
+        }
+      }
+    }
+  }
+}

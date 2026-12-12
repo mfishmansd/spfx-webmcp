@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "chart-explorer",
+    "environment": "spo",
+    "packageManager": "npm",
+    "skipFeatureDeployment": true,
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "ChartExplorer",
+    "componentDescription": "Chart explorer demo",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.2",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "chart-explorer",
+    "libraryId": "4c5ba062-3d54-4390-9a37-8778f63d3223",
+    "solutionShortDescription": "Chart explorer demo"
+  }
+}

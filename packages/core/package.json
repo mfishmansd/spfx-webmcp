@@ -1,0 +1,45 @@
+{
+  "name": "spfx-webmcp",
+  "version": "0.1.0",
+  "description": "Shared WebMCP tool registry for SharePoint Framework solutions.",
+  "license": "MIT",
+  "keywords": ["webmcp", "spfx", "sharepoint", "ai-agents", "model-context-protocol"],
+  "sideEffects": false,
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": { "types": "./lib/index.d.ts", "default": "./lib/index.js" },
+    "./fluent": { "types": "./lib/fluent/index.d.ts", "default": "./lib/fluent/index.js" }
+  },
+  "typesVersions": { "*": { "fluent": ["./lib/fluent/index.d.ts"] } },
+  "files": ["lib", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && jest",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.8"
+  },
+  "peerDependencies": {
+    "@fluentui/react": "^8.106.4",
+    "react": ">=17.0.1 <19",
+    "react-dom": ">=17.0.1 <19"
+  },
+  "peerDependenciesMeta": {
+    "@fluentui/react": { "optional": true },
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
+  "devDependencies": {
+    "@fluentui/react": "^8.106.4",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/dom": "^10.4.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "18.2.79",
+    "@types/react-dom": "18.2.25",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "~5.8.0"
+  }
+}

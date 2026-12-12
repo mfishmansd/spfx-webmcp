@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-webmcp-tool-inspector",
+    "id": "5655a8e3-933f-4934-ad7b-4c1edee7014b",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "spfx-webmcp contributors",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Lists and runs the WebMCP tools on a page."
+      },
+      "longDescription": {
+        "default": "Developer tool that lists every tool in the spfx-webmcp registry and runs it with JSON input."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "WebMCP tool inspector",
+        "description": "Lists and runs the WebMCP tools on a page.",
+        "id": "9ac9020b-b550-461f-9e9f-54aa5ed11881",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-webmcp-tool-inspector.sppkg"
+  }
+}

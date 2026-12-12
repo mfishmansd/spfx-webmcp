@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "help-desk",
+    "environment": "spo",
+    "packageManager": "npm",
+    "skipFeatureDeployment": true,
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "HelpDesk",
+    "componentDescription": "Help desk demo",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.2",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "help-desk",
+    "libraryId": "ff8210ba-fa63-40f6-8938-b14bfc340996",
+    "solutionShortDescription": "Help desk demo"
+  }
+}

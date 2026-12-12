@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "spfx-webmcp-chart-explorer",
+    "id": "4c5ba062-3d54-4390-9a37-8778f63d3223",
+    "version": "0.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "spfx-webmcp contributors",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Chart that people and AI agents explore together."
+      },
+      "longDescription": {
+        "default": "Demonstration of a web part that a user and an AI agent look at together. Charts made-up sales data or any list on the site, and never changes data."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Chart explorer (WebMCP demo)",
+        "description": "Chart that people and AI agents explore together.",
+        "id": "3ed3c7b2-2220-4f20-9474-f25bac92e289",
+        "version": "0.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/spfx-webmcp-chart-explorer.sppkg"
+  }
+}

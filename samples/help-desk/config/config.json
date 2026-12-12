@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "help-desk-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/helpDesk/HelpDeskWebPart.js",
+          "manifest": "./src/webparts/helpDesk/HelpDeskWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {}
+}

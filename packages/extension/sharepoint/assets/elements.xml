@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Elements xmlns="http://schemas.microsoft.com/sharepoint/">
+    <CustomAction
+        Title="SharePoint tools for AI agents (WebMCP)"
+        Location="ClientSideExtension.ApplicationCustomizer"
+        ClientSideComponentId="82703cf6-d854-4811-bc78-0db08f2ddc86"
+        ClientSideComponentProperties="{&quot;enabledTools&quot;:[&quot;sp.page.getCurrent&quot;,&quot;sp.page.getMetadata&quot;,&quot;sp.search.query&quot;,&quot;sp.list.query&quot;,&quot;sp.user.checkPermission&quot;,&quot;sp.site.getInfo&quot;],&quot;confirmWrites&quot;:true}">
+    </CustomAction>
+</Elements>
