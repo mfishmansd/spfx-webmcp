@@ -8,7 +8,7 @@ WebMCP is a proposed browser API that lets a page offer functions to an AI agent
 - **A library** that lets any SPFx web part or extension add its own tools to the same registry.
 - **An inspector web part** for developers to see and run every tool on a page.
 
-> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. All nine tools have run on one live development tenant. It has not been used in production, so start in a development tenant.
+> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. All nine tools have run on one live development tenant, and Claude in Chrome has used the [chart explorer demo](samples/chart-explorer) there in a normal conversation. It has not been used in production, so start in a development tenant.
 
 ## Tools
 
@@ -194,7 +194,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts fit together.
 
 ## Credits
 
-- **[Elio Struyf](https://www.eliostruyf.com)** inspired this project with his demo, [Supporting WebMCP within an SPFx extension](https://www.youtube.com/watch?v=A1FOT8UYRCg).
+- **[Elio Struyf](https://www.eliostruyf.com)** demonstrated WebMCP tools in an SPFx extension, used by Claude in the browser, on the September 3, 2026 community call. Watch [Supporting WebMCP within an SPFx extension](https://www.youtube.com/watch?v=A1FOT8UYRCg).
 - **[Mohamad Hijazi](https://github.com/mohamadhijazi)** explored the same idea in [SPWebMCP](https://github.com/mohamadhijazi/SPWebMCP), a script for Site Assets with tools for lists.
 - **[Valeras Narbutas](https://github.com/ValerasNarbutas)** proposed a [PnP sample](https://github.com/pnp/sp-dev-fx-webparts/pull/6662) of a web part with a WebMCP tool.
 

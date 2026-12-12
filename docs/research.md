@@ -143,8 +143,11 @@ What it does well:
 ### Elio Struyf: WebMCP in an SPFx extension
 
 - Demo: [Supporting WebMCP within an SPFx extension](https://www.youtube.com/watch?v=A1FOT8UYRCg) (listed by PnP on 2026-11-07), first shown on the [2026-09-03 community call](https://www.youtube.com/watch?v=pJjt48qvtP0).
-- It exposes existing translation functionality as tools with JSON Schema inputs. Related background: [PointFire's article](https://www.pointfire.com/blogs/the-dual-use-web-is-coming-why-webmcp-and-spfx-are-a-powerful-combination).
-- **No public source code was found**, so there is nothing to reuse. The videos were not watched; this summary comes from their listings.
+- It adds WebMCP tools to the SPFx extension of a translation product: one lists the available languages, one translates pages and documents, and one returns the status.
+- It shows the tools in Google's WebMCP inspector and in Claude in the browser, which translates a live SharePoint page into French and German.
+- Its main point is that the business logic already exists in web parts and extensions, so it can be reused, in the user's own browser session.
+- Related background: [PointFire's article](https://www.pointfire.com/blogs/the-dual-use-web-is-coming-why-webmcp-and-spfx-are-a-powerful-combination).
+- **No public source code was found** as of 2026-12-12. This summary is based on the transcript of the demo.
 
 ### PnP sample: Smart Support Request (Valeras Narbutas)
 
@@ -156,9 +159,9 @@ What it does well:
 |---|---|---|---|---|
 | Packaging | Script in Site Assets | SPFx extension | SPFx web part | npm library + tenant-wide `.sppkg` |
 | Scope | 4 fixed tools | Translation | 1 mock-form tool | 9 standard tools + custom tools |
-| Shared registry | No | Not known | No | Yes |
-| Confirmation before writes | No | Not known | User submits the form | Yes, on by default |
-| Admin allowlist | No | Not known | No | Yes |
+| Shared registry | No | Not mentioned | No | Yes |
+| Confirmation before writes | No | Not mentioned | User submits the form | Yes, on by default |
+| Admin allowlist | No | Not mentioned | No | Yes |
 | Public code / license | Yes / none | Not found | Yes / PnP repo terms | Yes / MIT |
 
 ## 4. SPFx baseline
