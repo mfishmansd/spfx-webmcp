@@ -37,7 +37,9 @@ export function createFluentConfirmationProvider(options: FluentConfirmationOpti
 
       const container = document.body.appendChild(document.createElement('div'));
       const root = createRoot(container);
+      // `finish` and `onAbort` refer to each other, and neither runs before both exist.
       const finish = (confirmed: boolean): void => {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
         request.signal.removeEventListener('abort', onAbort);
         root.unmount();
         container.remove();

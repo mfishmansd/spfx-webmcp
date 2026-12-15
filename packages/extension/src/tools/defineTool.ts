@@ -29,5 +29,5 @@ export const COLUMN_VALUES_SCHEMA = {
   type: 'object',
   minProperties: 1,
   maxProperties: 50,
-  description: 'Column names and values. Dates are ISO 8601. People and lookups are numeric ids. null clears a value.'
+  description: 'Column names and values. Dates are ISO 8601. People are user ids or email addresses, lookups numeric ids. null clears a value.'
 };

@@ -246,7 +246,7 @@ class Registry implements ToolRegistry {
     let onAbort: (() => void) | undefined;
 
     // Set up before asking, so a cancellation that arrives while the prompt opens is not missed.
-    const interrupted = new Promise<never>((_, reject) => {
+    const interrupted = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
         () => reject(new ToolError('CONFIRMATION_TIMEOUT', 'The user did not respond. Nothing was changed.')),
         this._configuration.confirmationTimeoutMs

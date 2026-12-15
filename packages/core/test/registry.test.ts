@@ -256,8 +256,11 @@ describe('getToolRegistry', () => {
   it('shares one registry and recognizes errors across separately bundled copies', async () => {
     let first!: typeof import('../src');
     let second!: typeof import('../src');
+    // `require`, because `isolateModules` needs a synchronous load.
+    /* eslint-disable @typescript-eslint/no-require-imports */
     jest.isolateModules(() => (first = require('../src')));
     jest.isolateModules(() => (second = require('../src')));
+    /* eslint-enable @typescript-eslint/no-require-imports */
     expect(first.getToolRegistry).not.toBe(second.getToolRegistry);
     expect(first.getToolRegistry()).toBe(second.getToolRegistry());
 

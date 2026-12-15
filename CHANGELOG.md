@@ -5,6 +5,12 @@ The library and the extension have their own version numbers, because they chang
 - **`spfx-webmcp`** is the npm library that solutions use to register tools.
 - **The extension** is the SharePoint package administrators deploy (`spfx-webmcp.sppkg`). Its version is in the app catalog.
 
+## Unreleased
+
+### Extension
+
+- Fixed: the write tools told agents that people columns need numeric ids. They also accept email addresses, and the description now says so.
+
 ## Extension 0.2.1 (2026-12-14)
 
 The library stays at 0.1.1.
