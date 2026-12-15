@@ -49,7 +49,7 @@ describe('ToolInspector', () => {
     fireEvent.change(screen.getByLabelText('Input (JSON)'), { target: { value: '{' } });
     fireEvent.click(screen.getByText('Run tool'));
     // Fluent UI shows field errors after a short delay.
-    expect(await screen.findByText(/in JSON at position/)).toBeTruthy();
+    expect(await screen.findByText(/^Not valid JSON: /)).toBeTruthy();
     expect(execute).not.toHaveBeenCalled();
   });
 });

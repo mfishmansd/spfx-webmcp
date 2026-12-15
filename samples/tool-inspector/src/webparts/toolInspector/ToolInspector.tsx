@@ -66,7 +66,8 @@ function ToolPanel({ registry, tool }: { readonly registry: ToolRegistry; readon
     try {
       parsed = JSON.parse(input);
     } catch (error) {
-      setInputError((error as Error).message);
+      // The browser's own wording differs between browsers and versions, so lead with a stable explanation.
+      setInputError(`Not valid JSON: ${(error as Error).message}`);
       return;
     }
     setInputError(undefined);

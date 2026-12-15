@@ -166,6 +166,25 @@ Switch on the browser flag, or set `usePolyfill` to `true`. Open a SharePoint pa
 
 > This page has WebMCP tools. Use page JavaScript to list them with `await document.modelContext.getTools()`, and run one with `await document.modelContext.executeTool(tool, input)`. Then find the five most recently changed items in the "Tasks" list. If a confirmation dialog appears, leave it for me.
 
+### Standard tools to try
+
+Once the agent can see the tools, ask in plain language. Put a list's or person's real name in place of the examples. The agent picks the tools itself, and the more useful requests combine several.
+
+| Ask | Tools the agent uses |
+|---|---|
+| "What is this page about, and who last changed it?" | `sp.page.getCurrent`, `sp.page.getMetadata` |
+| "What lists does this site have? What columns does Tasks have, and which are required?" | `sp.site.getInfo`, `sp.list.getSchema` |
+| "Show me the open items in Tasks that are due this week." | `sp.list.getSchema`, `sp.list.query` |
+| "Find the latest budget spreadsheets across SharePoint." | `sp.search.query` |
+| "What's new on this site, and across our hub?" | `sp.news.list` |
+| "Can I edit the Tasks list?" | `sp.user.checkPermission` |
+| "Add a task to review the Q1 plan, due Friday, and assign it to Ada Lovelace." | `sp.list.getSchema`, `sp.user.resolve`, `sp.list.addItem` |
+| "Mark task 42 as done and reassign it to Grace Hopper." | `sp.user.resolve`, `sp.list.updateItem` |
+| "Change this page's description to a one-line summary of its content." | `sp.page.getCurrent`, `sp.page.setMetadata` |
+| "Start a draft page called Holiday hours from our news template." | `sp.page.createFromTemplate` |
+
+The write tools must be on the administrator's `enabledTools` list, and each change waits for you to choose **Allow**.
+
 ## Security model
 
 - **Runs as the user.** Tools use the signed-in user's browser session and SharePoint's own permission checks. There is no elevation, no app-only access and no service of our own.
@@ -207,6 +226,8 @@ The samples are `@spfx-webmcp/sample-chart-explorer`, `sample-help-desk`, `sampl
 | [samples/tool-inspector](samples/tool-inspector) | `samples/tool-inspector/sharepoint/solution/spfx-webmcp-tool-inspector.sppkg` |
 | [samples/help-desk](samples/help-desk) | `samples/help-desk/sharepoint/solution/spfx-webmcp-help-desk.sppkg` |
 | [samples/chart-explorer](samples/chart-explorer) | `samples/chart-explorer/sharepoint/solution/spfx-webmcp-chart-explorer.sppkg` |
+
+The library and the extension have separate version numbers; see the [changelog](CHANGELOG.md) for what changed in each.
 
 See [docs/architecture.md](docs/architecture.md) for how the parts fit together, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 

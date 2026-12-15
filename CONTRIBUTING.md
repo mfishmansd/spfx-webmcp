@@ -37,4 +37,4 @@ The extension and samples pin the exact library version. When you change the ver
 
 ## Security issues
 
-Do not open a public issue. Use GitHub's **Report a vulnerability** on the Security tab of this repository.
+Do not open a public issue. See [SECURITY.md](SECURITY.md) for how to report one privately.

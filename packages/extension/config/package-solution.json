@@ -8,7 +8,7 @@
     "skipFeatureDeployment": true,
     "developer": {
       "name": "spfx-webmcp contributors",
-      "websiteUrl": "",
+      "websiteUrl": "https://github.com/mfishmansd/spfx-webmcp",
       "privacyUrl": "",
       "termsOfUseUrl": "",
       "mpnId": "Undefined-1.24.2"
