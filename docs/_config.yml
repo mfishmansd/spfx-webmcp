@@ -10,10 +10,9 @@ plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
 
-# Search Console and Bing verification codes go here:
-# webmaster_verifications:
-#   google: CODE
-#   bing: CODE
+# Proves ownership to search engines. Removing a code ends the verification.
+webmaster_verifications:
+  google: Le7M2QGU_MFBTsyc1yuW_0lEgvtqLAPQmLniNwEPTpE
 
 # Project documents that are read on GitHub, not on the site.
 exclude:
