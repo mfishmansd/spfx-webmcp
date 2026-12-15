@@ -19,7 +19,7 @@ export default class ChartExplorerWebPart extends BaseClientSideWebPart<{}> {
     const lists = new ListDataProvider(this.context.spHttpClient, this.context.pageContext.web.absoluteUrl);
     this._explorer = new Explorer(new SampleDataProvider(lists));
     try {
-      this._unregister = registerChartTools(getToolRegistry(), this._explorer, this.manifest.id);
+      this._unregister = registerChartTools(getToolRegistry(), this._explorer, this.manifest.id, this.domElement);
     } catch (error) {
       // Another solution has one of the names. The chart itself still works.
       console.warn((error as Error).message);

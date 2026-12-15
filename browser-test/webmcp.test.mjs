@@ -71,8 +71,9 @@ const toolNames = () =>
 const writes = () => page.evaluate(() => window.writes);
 
 test('Chrome lists the tools with their schema', async () => {
-  assert.deepEqual(await toolNames(), ['test.greeting.get', 'test.note.add']);
+  assert.deepEqual(await toolNames(), ['test.greeting.get', 'test.note.add', 'test.widget.get']);
   assert.deepEqual(await page.evaluate(() => window.registry.list().map((tool) => tool.browserStatus)), [
+    'registered',
     'registered',
     'registered'
   ]);
@@ -87,7 +88,7 @@ test('a call returns the result, and invalid input is refused', async () => {
 
 test('an unregistered tool disappears and can be registered again', async () => {
   await page.evaluate(() => window.read.unregister());
-  assert.deepEqual(await toolNames(), ['test.note.add']);
+  assert.deepEqual(await toolNames(), ['test.note.add', 'test.widget.get']);
   await page.evaluate(() =>
     window.registry.register(
       {
@@ -102,6 +103,15 @@ test('an unregistered tool disappears and can be registered again', async () => 
   );
   await page.waitForFunction(() => window.registry.list()[0].browserStatus === 'registered');
   assert.deepEqual(await call('test.greeting.get', {}), { ok: true, data: 'again' });
+});
+
+test('calls go to the instance the user last clicked in or moved the focus to', async () => {
+  const answers = [await call('test.widget.get', {})];
+  await page.click('#one');
+  answers.push(await call('test.widget.get', {}));
+  await page.keyboard.press('Tab');
+  answers.push(await call('test.widget.get', {}));
+  assert.deepEqual(answers.map(({ data }) => data), ['two', 'one', 'two']);
 });
 
 test('a write waits for a real click on Allow', async () => {

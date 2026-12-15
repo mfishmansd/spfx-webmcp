@@ -5,7 +5,7 @@ import { SharePointRequestStore } from '../src/webparts/helpDesk/requestList';
 import { createSampleRequests } from '../src/webparts/helpDesk/sampleRequests';
 
 const OWN_DESCRIPTION = 'Made-up requests for the spfx-webmcp help desk demo. Safe to delete.';
-const ITEM = { Id: 3, Title: 'Leak', HdDetails: null, HdLocation: 'Kitchen', HdPriority: 'Urgent', HdStatus: 'New', HdAssignee: null, HdReported: '2026-01-01T00:00:00Z', HdResolved: null };
+const ITEM = { '@odata.etag': '"5"', Id: 3, Title: 'Leak', HdDetails: null, HdLocation: 'Kitchen', HdPriority: 'Urgent', HdStatus: 'New', HdAssignee: null, HdReported: '2026-01-01T00:00:00Z', HdResolved: null };
 
 interface Reply {
   readonly status?: number;
@@ -38,7 +38,7 @@ describe('SharePointRequestStore', () => {
   it('reads requests and tells a missing list apart from a failure', async () => {
     onGet({ '/items?': { body: { value: [ITEM] } } });
     expect(await store.load()).toEqual([
-      { id: 3, title: 'Leak', details: '', location: 'Kitchen', priority: 'Urgent', status: 'New', assignee: '', reportedOn: '2026-01-01T00:00:00Z' }
+      { id: 3, title: 'Leak', details: '', location: 'Kitchen', priority: 'Urgent', status: 'New', assignee: '', reportedOn: '2026-01-01T00:00:00Z', version: '"5"' }
     ]);
     onGet({});
     expect(await store.load()).toBeUndefined();
@@ -81,13 +81,21 @@ describe('SharePointRequestStore', () => {
 
   it('sets and clears the resolved date with the status', async () => {
     onGet({ '/items(3)': { body: ITEM } });
-    await store.update(3, { status: 'Done' });
-    await store.update(3, { status: 'New' });
-    await store.update(3, { assignee: '' });
+    await store.update(3, { status: 'Done' }, '"5"');
+    await store.update(3, { status: 'New' }, '"5"');
+    await store.update(3, { assignee: '' }, '"5"');
     expect(posted('/items(3)')).toEqual([
       { HdStatus: 'Done', HdResolved: expect.any(String) },
       { HdStatus: 'New', HdResolved: null },
       { HdAssignee: '' }
     ]);
+    expect(post.mock.calls.map(([, , options]) => options.headers['If-Match'])).toEqual(['"5"', '"5"', '"5"']);
+  });
+
+  it('never updates without the version, and reports a newer change as a conflict', async () => {
+    await expect(store.update(3, { status: 'Done' }, undefined)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(post).not.toHaveBeenCalled();
+    post.mockResolvedValue(reply({ status: 412 }));
+    await expect(store.update(3, { status: 'Done' }, '"4"')).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 });

@@ -73,8 +73,9 @@ export class Board {
     return added;
   }
 
-  public async update(id: number, changes: RequestChanges): Promise<HelpRequest> {
-    const updated = await this._store.update(id, changes);
+  /** `version` is the one the person or agent saw, so that a newer change by someone else is not overwritten. */
+  public async update(id: number, changes: RequestChanges, version: string | undefined): Promise<HelpRequest> {
+    const updated = await this._store.update(id, changes, version);
     this._set({
       requests: this._state.requests.map((request) => (request.id === id ? updated : request)),
       highlighted: [id],

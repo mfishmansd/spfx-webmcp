@@ -56,6 +56,15 @@ describe('write tools', () => {
       expect(sharePoint.sent('POST')).toMatchObject([{ ifMatch: '"3"' }]);
     });
 
+    it.each([undefined, '', '*'])('changes nothing when SharePoint returns the version %j', async (etag) => {
+      sharePoint.override('GET', /getFileByServerRelativePath\(.*\)\/ListItemAllFields/i, { 'odata.etag': etag, Id: 7 });
+      expect(await run('sp.page.setMetadata', { values: { Title: 'New title' } })).toMatchObject({
+        error: { code: 'CONFLICT' }
+      });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(sharePoint.sent('POST')).toEqual([]);
+    });
+
     it('does not accept a page version from the agent', async () => {
       expect(await run('sp.page.setMetadata', { values: { Title: 'New' }, etag: '*' })).toMatchObject({
         error: { code: 'INVALID_INPUT' }
@@ -216,6 +225,15 @@ describe('write tools', () => {
         ]
       });
       expect(sharePoint.sent('POST')).toMatchObject([{ body: { Status: 'Resolved' }, ifMatch: '"4"' }]);
+    });
+
+    it.each([undefined, '', '*'])('changes nothing when SharePoint returns the version %j', async (etag) => {
+      sharePoint.override('GET', /items\(42\)\?/i, { 'odata.etag': etag, Id: 42 });
+      expect(await run('sp.list.updateItem', { list: 'Tickets', itemId: 42, values: { Status: 'Resolved' } })).toMatchObject({
+        error: { code: 'CONFLICT' }
+      });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(sharePoint.sent('POST')).toEqual([]);
     });
 
     it('reports a conflict when someone else changed the item meanwhile', async () => {

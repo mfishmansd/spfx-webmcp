@@ -90,6 +90,12 @@ export interface ToolHandle {
   readonly name: string;
   /** Safe to call more than once. */
   unregister(): void;
+  /**
+   * Makes this registration the active one, when several instances of a component registered the same name.
+   * Call it when the user turns to this instance, or let `activateOnInteraction` do it. Missing when an older
+   * copy of the library created the page's registry.
+   */
+  activate?(): void;
 }
 
 /** Whether the browser's own WebMCP implementation has the tool. */

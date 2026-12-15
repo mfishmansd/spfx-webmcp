@@ -1,4 +1,4 @@
-import { getToolRegistry } from 'spfx-webmcp';
+import { activateOnInteraction, getToolRegistry } from 'spfx-webmcp';
 import { createFluentConfirmationProvider } from 'spfx-webmcp/fluent';
 
 // Runs inside Chrome. The tests drive it through `document.modelContext`, as an agent would.
@@ -35,5 +35,22 @@ registry.register(
   },
   { owner: 'test' }
 );
+
+// Two instances of one component.
+for (const id of ['one', 'two']) {
+  const element = document.body.appendChild(document.createElement('section'));
+  element.appendChild(document.createElement('button')).id = id;
+  const handle = registry.register(
+    {
+      name: 'test.widget.get',
+      description: 'Returns the widget in use.',
+      access: 'read',
+      inputSchema: { type: 'object' },
+      execute: () => id
+    },
+    { owner: 'test' }
+  );
+  activateOnInteraction(element, [handle]);
+}
 
 Object.assign(window, { registry, read, writes });

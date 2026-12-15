@@ -16,9 +16,11 @@ export interface HelpRequest {
   /** ISO 8601. */
   readonly reportedOn: string;
   readonly resolvedOn?: string;
+  /** SharePoint's version (ETag) of the item. An update names it, so that it cannot overwrite a newer change. */
+  readonly version?: string;
 }
 
-export type NewRequest = Omit<HelpRequest, 'id'>;
+export type NewRequest = Omit<HelpRequest, 'id' | 'version'>;
 export type RequestChanges = Partial<Pick<HelpRequest, 'status' | 'priority' | 'assignee'>>;
 
 export interface RequestFilter {

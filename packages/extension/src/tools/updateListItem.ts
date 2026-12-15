@@ -9,6 +9,7 @@ import {
   toRequestBody
 } from '../sharepoint/fieldValues';
 import { getList } from '../sharepoint/lists';
+import { requireVersion } from '../sharepoint/version';
 import { COLUMN_VALUES_SCHEMA, defineTool } from './defineTool';
 
 interface Input {
@@ -47,11 +48,9 @@ export function updateListItem(context: SharePointContext): ToolDefinition<Input
       const [info, fields] = await Promise.all([list.select('Id', 'Title')<ListInfo>(), getWritableFields(list)]);
       const values = resolveValues(fields, input.values);
       const item = list.items.getById(input.itemId);
-      const [current, entity] = await Promise.all([
-        item.fieldValuesAsText<Record<string, string>>(),
-        item.select('Id')<Record<string, unknown>>()
-      ]);
-      const etag = entity['odata.etag'];
+      // The version is read before the values, so a change in between is refused rather than overwritten.
+      const etag = requireVersion((await item.select('Id')<Record<string, unknown>>())['odata.etag']);
+      const current = await item.fieldValuesAsText<Record<string, string>>();
       const name = readTextValue(current, 'Title') || readTextValue(current, 'FileLeafRef') || `Item ${input.itemId}`;
 
       return {
@@ -60,7 +59,7 @@ export function updateListItem(context: SharePointContext): ToolDefinition<Input
           list: info.Id,
           itemId: input.itemId,
           values: input.values,
-          ...(typeof etag === 'string' ? { etag } : {})
+          etag
         },
         summary: `Update ${values.length === 1 ? 'a column' : `${values.length} columns`} of "${name}" in "${info.Title}"`,
         details: [
@@ -82,7 +81,7 @@ export function updateListItem(context: SharePointContext): ToolDefinition<Input
       ]);
       const values = await ensurePeople(sp, resolveValues(fields, input.values));
       // With the version from the dialog, SharePoint refuses the change if someone edited the item meanwhile.
-      await list.items.getById(input.itemId).update(toRequestBody(values), input.etag ?? '*');
+      await list.items.getById(input.itemId).update(toRequestBody(values), requireVersion(input.etag));
 
       const url = new URL(info.DefaultDisplayFormUrl, context.pageContext.web.absoluteUrl);
       url.searchParams.set('ID', String(input.itemId));

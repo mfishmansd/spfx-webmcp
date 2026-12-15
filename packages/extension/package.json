@@ -1,6 +1,6 @@
 {
   "name": "@spfx-webmcp/extension",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "engines": {
     "node": ">=22.14.0 <23.0.0 || >=24.0.0 <25.0.0 || >=26.0.0 <27.0.0"
@@ -15,7 +15,7 @@
     "tslib": "2.3.1",
     "@microsoft/sp-core-library": "1.24.2",
     "@microsoft/sp-application-base": "1.24.2",
-    "spfx-webmcp": "0.1.1",
+    "spfx-webmcp": "0.2.0",
     "@fluentui/react": "^8.106.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",

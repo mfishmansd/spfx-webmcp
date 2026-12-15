@@ -46,7 +46,8 @@ The inspector and the browser both go through these steps.
 SharePoint often changes pages without reloading the document, so the registry and its tools survive navigation.
 
 - Only the handle returned by `register` can remove a tool. A name belongs to one owner at a time.
-- When one owner registers a name twice, as with two instances of a web part, the newest is active and the earlier one returns when it goes away.
+- When one owner registers a name several times, as with two instances of a web part, one of them is active. That is the newest, until the user turns to another: `activate` on its handle moves it to the front, and `activateOnInteraction` calls that on a click or focus. When the active one goes away, the one used before it takes over.
+- A call stays with the instance it started on, even if the user turns to another one meanwhile.
 - Standard tools read the page address and SPFx context at call time, never at registration.
 - The extension removes its previous tools when SharePoint starts it again without disposing it.
 

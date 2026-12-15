@@ -73,7 +73,11 @@ class Registry implements ToolRegistry {
     );
     this._activate(name);
 
-    return { name, unregister: () => this._unregister(name, registration) };
+    return {
+      name,
+      unregister: () => this._unregister(name, registration),
+      activate: () => this._moveToTop(name, registration)
+    };
   }
 
   public list(): ToolInfo[] {
@@ -168,6 +172,19 @@ class Registry implements ToolRegistry {
       readOnly: tool.access === 'read',
       untrustedContent: tool.untrustedContent !== false
     });
+  }
+
+  private _moveToTop(name: string, registration: Registration): void {
+    const existing = this._registrations.get(name);
+    const previous = this._active(name);
+    if (!existing?.includes(registration) || !previous || previous === registration) {
+      return;
+    }
+    this._registrations.set(name, [...existing.filter((entry) => entry !== registration), registration]);
+    // The browser calls tools by name, so it only needs to hear about it when the tool looks different.
+    if (describeTool(previous.tool) !== describeTool(registration.tool)) {
+      this._activate(name);
+    }
   }
 
   private _unregister(name: string, registration: Registration): void {
@@ -339,6 +356,11 @@ function assertDefinition(tool: ToolDefinition<unknown>, options: RegisterOption
   if (typeof options?.owner !== 'string' || !options.owner) {
     throw new ToolRegistrationError(`Tool "${name}" needs an owner.`);
   }
+}
+
+/** What the browser and agents see of a tool. */
+function describeTool({ title, description, inputSchema, access, untrustedContent }: ToolDefinition<unknown>): string {
+  return JSON.stringify([title, description, inputSchema, access, untrustedContent !== false]);
 }
 
 function cloneInput(input: unknown): unknown {

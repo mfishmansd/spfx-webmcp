@@ -46,6 +46,7 @@ The web part and its tools share one `Board` object (`src/webparts/helpDesk/boar
 
 ## Good to know
 
+- If someone else changes a request first, your change is refused rather than overwriting theirs. Choose **Refresh** and try again.
 - **Reset demo** moves every request in the list to the recycle bin, including ones you added, and adds the original eight again.
 - The demo only touches a list it created. If the site already has a different list called Help Desk Demo, it stops.
 - Assignees are plain text, so the made-up people do not need accounts.

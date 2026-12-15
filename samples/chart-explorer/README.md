@@ -46,6 +46,7 @@ The web part and its tools share one `Explorer` object (`src/webparts/chartExplo
 
 ## Good to know
 
+- With several of these web parts on a page, the agent works with the chart the user last clicked in or moved the focus to.
 - It charts lists on the current site that the signed-in user can read. Document libraries are left out.
 - It reads up to 5,000 items. For a longer list, the page and the agent are both told that the figures are not the full totals.
 - What the agent reads goes to the agent's provider, so choose lists accordingly.

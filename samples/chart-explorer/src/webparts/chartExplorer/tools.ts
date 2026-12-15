@@ -1,4 +1,4 @@
-import type { ToolDefinition, ToolHandle, ToolRegistry } from 'spfx-webmcp';
+import { activateOnInteraction, type ToolDefinition, type ToolHandle, type ToolRegistry } from 'spfx-webmcp';
 import type { ChartRequest, Explorer } from './explorer';
 import { INTERVALS, MEASURES, OPERATORS } from './query';
 
@@ -70,7 +70,7 @@ function getTool(explorer: Explorer): ToolDefinition<Record<string, never>> {
     name: 'charts.view.get',
     title: 'Read chart on screen',
     description:
-      'Returns the chart the user is looking at: its figures, filters, notes and the point the user clicked. Use it when the user says "this", "here" or "that one".',
+      'Returns the chart the user is looking at: its figures, filters, notes and the point the user clicked. With several charts on the page, this is the one they last used. Use it when the user says "this", "here" or "that one".',
     access: 'read',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     execute: () => explorer.getView()
@@ -97,8 +97,16 @@ function noteTool(explorer: Explorer): ToolDefinition<{ readonly point: string; 
   };
 }
 
-/** Registers all tools, or none if one of the names is taken. */
-export function registerChartTools(registry: ToolRegistry, explorer: Explorer, owner: string): () => void {
+/**
+ * Registers all tools, or none if one of the names is taken. With several of these web parts on a page, the tools
+ * work with the one whose element the user last clicked in or moved the focus to.
+ */
+export function registerChartTools(
+  registry: ToolRegistry,
+  explorer: Explorer,
+  owner: string,
+  element: HTMLElement
+): () => void {
   const handles: ToolHandle[] = [];
   const unregister = (): void => handles.forEach((handle) => handle.unregister());
   try {
@@ -110,5 +118,9 @@ export function registerChartTools(registry: ToolRegistry, explorer: Explorer, o
     unregister();
     throw error;
   }
-  return unregister;
+  const stopActivating = activateOnInteraction(element, handles);
+  return () => {
+    stopActivating();
+    unregister();
+  };
 }

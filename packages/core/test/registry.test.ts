@@ -1,4 +1,4 @@
-import { createToolRegistry, ToolError, ToolRegistrationError, type ToolDefinition, type ToolRegistry } from '../src';
+import { activateOnInteraction, createToolRegistry, ToolError, ToolRegistrationError, type ToolDefinition, type ToolRegistry } from '../src';
 import { FakeModelContext, flush } from './fakeModelContext';
 
 const readTool = (overrides: Partial<ToolDefinition<{ text?: string }>> = {}): ToolDefinition<{ text?: string }> => ({
@@ -63,6 +63,62 @@ describe('tool registry', () => {
 
       first.unregister();
       expect(registry.list()).toEqual([]);
+    });
+
+    it('uses the instance that was activated last', async () => {
+      const first = registry.register(readTool({ execute: () => 1 }), { owner: 'a' });
+      const second = registry.register(readTool({ execute: () => 2 }), { owner: 'a' });
+      const third = registry.register(readTool({ execute: () => 3 }), { owner: 'a' });
+
+      first.activate?.();
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 1 });
+      second.activate?.();
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 2 });
+
+      // Falls back to the one used before it, not to the one registered last.
+      second.unregister();
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 1 });
+
+      second.activate?.();
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 1 });
+      first.unregister();
+      third.unregister();
+      expect(registry.list()).toEqual([]);
+    });
+
+    it('finishes a call on the instance it started on', async () => {
+      let finish!: () => void;
+      const started = new Promise<void>((resolve) => (finish = resolve));
+      const first = registry.register(readTool({ execute: () => started.then(() => 1) }), { owner: 'a' });
+      const second = registry.register(readTool({ execute: () => 2 }), { owner: 'a' });
+      first.activate?.();
+      const result = registry.execute('test.echo');
+      second.activate?.();
+      finish();
+      expect(await result).toMatchObject({ data: 1 });
+    });
+
+    it('activates on a click or focus inside an element until told to stop', async () => {
+      const [first, second] = [1, 2].map((value) => {
+        const element = document.createElement('div');
+        const button = element.appendChild(document.createElement('button'));
+        const handle = registry.register(readTool({ execute: () => value }), { owner: 'a' });
+        return { button, stop: activateOnInteraction(element, [handle]) };
+      });
+      first!.button.addEventListener('pointerdown', (event) => event.stopPropagation());
+      first!.button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 1 });
+      second!.button.dispatchEvent(new Event('focusin', { bubbles: true }));
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 2 });
+      first!.stop();
+      first!.button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(await registry.execute('test.echo')).toMatchObject({ data: 2 });
+    });
+
+    it('works with handles from an older registry, which cannot be activated', () => {
+      const element = document.createElement('div');
+      activateOnInteraction(element, [{ name: 'test.echo', unregister: () => undefined }]);
+      expect(() => element.dispatchEvent(new Event('pointerdown'))).not.toThrow();
     });
 
     it('drops the earlier instance when asked to replace it', async () => {
@@ -225,6 +281,28 @@ describe('tool registry', () => {
       await flush();
       expect(registry.list()).toMatchObject([{ browserStatus: 'registered' }]);
       expect(await context.tools.get('test.echo')!.execute({})).toEqual({ ok: true, data: 1 });
+    });
+
+    it('tells the browser about an activated instance only when its tool looks different', async () => {
+      const context = new FakeModelContext().install();
+      const registerTool = jest.spyOn(context, 'registerTool');
+      const first = registry.register(readTool({ execute: () => 1 }), { owner: 'a' });
+      const second = registry.register(readTool({ execute: () => 2 }), { owner: 'a' });
+      const other = registry.register(readTool({ description: 'Other.', execute: () => 3 }), { owner: 'a' });
+      await flush();
+
+      second.activate?.();
+      await flush();
+      registerTool.mockClear();
+      first.activate?.();
+      await flush();
+      expect(registerTool).not.toHaveBeenCalled();
+      expect(JSON.parse(JSON.stringify(await context.tools.get('test.echo')!.execute({})))).toMatchObject({ data: 1 });
+
+      other.activate?.();
+      await flush();
+      expect(registerTool).toHaveBeenCalledTimes(1);
+      expect(registry.list()).toMatchObject([{ description: 'Other.', browserStatus: 'registered' }]);
     });
 
     it('reports a name that something else on the page already registered', async () => {

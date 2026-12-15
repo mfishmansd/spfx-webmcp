@@ -23,7 +23,7 @@ export default class HelpDeskWebPart extends BaseClientSideWebPart<{}> {
     // Lets the write tools ask for confirmation on pages where the extension is not running.
     this._cleanups.push(registry.addConfirmationProvider(createFluentConfirmationProvider()));
     try {
-      this._cleanups.push(registerHelpDeskTools(registry, this._board, this.manifest.id));
+      this._cleanups.push(registerHelpDeskTools(registry, this._board, this.manifest.id, this.domElement));
     } catch (error) {
       // Another solution has one of the names. The board itself still works.
       console.warn((error as Error).message);

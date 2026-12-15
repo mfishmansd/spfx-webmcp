@@ -5,10 +5,15 @@ The library and the extension have their own version numbers, because they chang
 - **`spfx-webmcp`** is the npm library that solutions use to register tools.
 - **The extension** is the SharePoint package administrators deploy (`spfx-webmcp.sppkg`). Its version is in the app catalog.
 
-## Unreleased
+## Extension 0.2.2 and library 0.2.0 (2026-12-15)
+
+### Library
+
+- New: `activateOnInteraction` and `activate` on tool handles. With several instances of a web part on a page, calls can go to the one the user last used. Before, they always went to the one added last. Web parts have to opt in.
 
 ### Extension
 
+- `sp.page.setMetadata` and `sp.list.updateItem` refuse to change anything when SharePoint does not return the item's version. Before, they would have overwritten whatever was there.
 - Fixed: the write tools told agents that people columns need numeric ids. They also accept email addresses, and the description now says so.
 
 ## Extension 0.2.1 (2026-12-14)

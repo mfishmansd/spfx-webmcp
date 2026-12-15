@@ -127,7 +127,7 @@ export function HelpDesk({ board }: { readonly board: Board }): React.ReactEleme
                           highlighted.length === 0 ? undefined : highlighted.includes(request.id) ? 'highlighted' : 'dimmed'
                         }
                         isBusy={isBusy}
-                        onMove={(next) => run(() => board.update(request.id, { status: next }))}
+                        onMove={(next) => run(() => board.update(request.id, { status: next }, request.version))}
                       />
                     ))}
                   </ul>

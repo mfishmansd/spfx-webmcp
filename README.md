@@ -143,6 +143,7 @@ Good to know:
 - **Input** is validated against your schema before `execute` runs.
 - **Results** always arrive as `{ ok: true, data }` or `{ ok: false, error: { code, message } }`. Throw `ToolError` for problems the agent should know about. Any other exception becomes a generic message with a correlation id.
 - **Always unregister** in `onDispose`. SharePoint changes pages without reloading, so tools would otherwise outlive your component.
+- **Several instances on one page** share a tool name, and calls go to one of them. Call `activateOnInteraction(this.domElement, [this._tool])` after registering, so that it is the one the user last clicked in or moved the focus to. Otherwise it is the one added last. The function it returns stops this; call it in `onDispose`.
 - **Application customizers** can be started again without being disposed. Register with `onExisting: 'replace'` there.
 - **Writing without the extension:** write tools need something that can ask the user. If the extension may not be deployed, add your own dialog with `addConfirmationProvider`, for example `createFluentConfirmationProvider()` from `spfx-webmcp/fluent` (React 18 and Fluent UI 8).
 

@@ -1,6 +1,6 @@
-import { ToolError, type ConfirmationDetail, type ToolDefinition, type ToolHandle, type ToolRegistry } from 'spfx-webmcp';
+import { activateOnInteraction, ToolError, type ConfirmationDetail, type ToolDefinition, type ToolHandle, type ToolRegistry } from 'spfx-webmcp';
 import type { Board } from './board';
-import { PRIORITIES, STATUSES, summarize, type Priority, type Status } from './requests';
+import { PRIORITIES, STATUSES, summarize, type HelpRequest, type Priority, type Status } from './requests';
 
 interface FindInput {
   readonly text?: string;
@@ -22,12 +22,19 @@ interface UpdateInput {
   readonly status?: Status;
   readonly priority?: Priority;
   readonly assignee?: string;
+  /** Set by `prepare`, never by the agent: the version the user saw in the dialog. */
+  readonly version?: string;
 }
 
 const MAX_RESULTS = 25;
 
 const STATUS_SCHEMA = { type: 'string', enum: STATUSES };
 const PRIORITY_SCHEMA = { type: 'string', enum: PRIORITIES };
+
+/** Agents have no use for the version. */
+function toAnswer({ version: _version, ...request }: HelpRequest): Omit<HelpRequest, 'version'> {
+  return request;
+}
 
 /** Turns what an agent writes into a stored name: "me" is the current user and "nobody" is empty. */
 function resolveAssignee(assignee: string, board: Board): string {
@@ -65,7 +72,7 @@ function findTool(board: Board): ToolDefinition<FindInput> {
         ...filter,
         ...(assignee === undefined ? {} : { assignee: resolveAssignee(assignee, board) })
       });
-      return { total: matches.length, requests: matches.slice(0, MAX_RESULTS) };
+      return { total: matches.length, requests: matches.slice(0, MAX_RESULTS).map(toAnswer) };
     }
   };
 }
@@ -119,8 +126,8 @@ function createTool(board: Board): ToolDefinition<CreateInput> {
         ]
       };
     },
-    execute({ title, details = '', location = '', priority = 'Normal' }) {
-      return board.add({
+    async execute({ title, details = '', location = '', priority = 'Normal' }) {
+      const added = await board.add({
         title,
         details,
         location,
@@ -129,6 +136,7 @@ function createTool(board: Board): ToolDefinition<CreateInput> {
         assignee: '',
         reportedOn: new Date().toISOString()
       });
+      return toAnswer(added);
     }
   };
 }
@@ -174,19 +182,27 @@ function updateTool(board: Board): ToolDefinition<UpdateInput> {
       }
 
       return {
-        input: { id, ...wanted },
+        input: { id, ...wanted, version: request.version },
         summary: 'Update a help desk request',
         details: [{ label: 'Request', value: request.title }, ...changes]
       };
     },
-    execute({ id, ...changes }) {
-      return board.update(id, changes);
+    async execute({ id, version, ...changes }) {
+      return toAnswer(await board.update(id, changes, version));
     }
   };
 }
 
-/** Registers all tools, or none if one of the names is taken. */
-export function registerHelpDeskTools(registry: ToolRegistry, board: Board, owner: string): () => void {
+/**
+ * Registers all tools, or none if one of the names is taken. With several of these web parts on a page, the tools
+ * work with the one whose element the user last clicked in or moved the focus to.
+ */
+export function registerHelpDeskTools(
+  registry: ToolRegistry,
+  board: Board,
+  owner: string,
+  element: HTMLElement
+): () => void {
   const handles: ToolHandle[] = [];
   const unregister = (): void => handles.forEach((handle) => handle.unregister());
   try {
@@ -198,5 +214,9 @@ export function registerHelpDeskTools(registry: ToolRegistry, board: Board, owne
     unregister();
     throw error;
   }
-  return unregister;
+  const stopActivating = activateOnInteraction(element, handles);
+  return () => {
+    stopActivating();
+    unregister();
+  };
 }

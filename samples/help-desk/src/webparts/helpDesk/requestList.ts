@@ -8,7 +8,8 @@ export interface RequestStore {
   load(): Promise<HelpRequest[] | undefined>;
   get(id: number): Promise<HelpRequest>;
   add(request: NewRequest): Promise<HelpRequest>;
-  update(id: number, changes: RequestChanges): Promise<HelpRequest>;
+  /** Fails with `CONFLICT` unless the request is still at this version. */
+  update(id: number, changes: RequestChanges, version: string | undefined): Promise<HelpRequest>;
   /** Creates the list if needed. Safe to repeat after a failure. */
   setUp(samples: readonly NewRequest[]): Promise<void>;
   /** Moves every request to the recycle bin and adds the samples again. */
@@ -47,6 +48,7 @@ const SELECT = `$select=Id,Title,${Object.keys(FIELDS).join(',')}`;
 type Nullable<T> = T | null;
 
 interface ListItem {
+  readonly '@odata.etag'?: string;
   readonly Id: number;
   readonly Title: Nullable<string>;
   readonly HdDetails: Nullable<string>;
@@ -67,10 +69,11 @@ const toRequest = (item: ListItem): HelpRequest => ({
   status: item.HdStatus ?? 'New',
   assignee: item.HdAssignee ?? '',
   reportedOn: item.HdReported ?? '',
-  ...(item.HdResolved ? { resolvedOn: item.HdResolved } : {})
+  ...(item.HdResolved ? { resolvedOn: item.HdResolved } : {}),
+  ...(item['@odata.etag'] ? { version: item['@odata.etag'] } : {})
 });
 
-const toItem = (request: NewRequest): Omit<ListItem, 'Id'> => ({
+const toItem = (request: NewRequest): Omit<ListItem, 'Id' | '@odata.etag'> => ({
   Title: request.title,
   HdDetails: request.details,
   HdLocation: request.location,
@@ -81,11 +84,14 @@ const toItem = (request: NewRequest): Omit<ListItem, 'Id'> => ({
   HdResolved: request.resolvedOn ?? null
 });
 
+const CONFLICT_MESSAGE = 'The request may have changed in the meantime. Refresh the board and try again.';
+
 // These messages can reach an agent, so they never include SharePoint's response.
 const STATUS_ERRORS: Readonly<Record<number, readonly [ToolErrorCode, string]>> = {
   401: ['PERMISSION_DENIED', 'You are not signed in or do not have access.'],
   403: ['PERMISSION_DENIED', 'You do not have permission to do this on this site.'],
   404: ['NOT_FOUND', 'That request does not exist.'],
+  412: ['CONFLICT', CONFLICT_MESSAGE],
   429: ['THROTTLED', 'SharePoint is limiting requests. Wait before trying again.'],
   503: ['THROTTLED', 'SharePoint is busy. Wait before trying again.']
 };
@@ -116,11 +122,19 @@ export class SharePointRequestStore implements RequestStore {
   }
 
   public async add(request: NewRequest): Promise<HelpRequest> {
-    const { Id } = await this._json<ListItem>(await this._post(`${this._listApi}/items`, toItem(request)));
-    return { ...request, id: Id };
+    const added = await this._json<ListItem>(await this._post(`${this._listApi}/items`, toItem(request)));
+    const version = added['@odata.etag'];
+    return { ...request, id: added.Id, ...(version ? { version } : {}) };
   }
 
-  public async update(id: number, { status, priority, assignee }: RequestChanges): Promise<HelpRequest> {
+  public async update(
+    id: number,
+    { status, priority, assignee }: RequestChanges,
+    version: string | undefined
+  ): Promise<HelpRequest> {
+    if (!version) {
+      throw new ToolError('CONFLICT', CONFLICT_MESSAGE);
+    }
     const item: Partial<Record<keyof ListItem, Nullable<string>>> = {
       ...(priority === undefined ? {} : { HdPriority: priority }),
       ...(assignee === undefined ? {} : { HdAssignee: assignee }),
@@ -129,7 +143,7 @@ export class SharePointRequestStore implements RequestStore {
         : { HdStatus: status, HdResolved: status === 'Done' ? new Date().toISOString() : null })
     };
     this._check(
-      await this._post(`${this._listApi}/items(${id})`, item, { 'X-HTTP-Method': 'MERGE', 'If-Match': '*' })
+      await this._post(`${this._listApi}/items(${id})`, item, { 'X-HTTP-Method': 'MERGE', 'If-Match': version })
     );
     return this.get(id);
   }

@@ -9,6 +9,7 @@ import {
   toRequestBody
 } from '../sharepoint/fieldValues';
 import { getPageItem, getPagesLibrary, resolvePagePath, toAbsoluteUrl } from '../sharepoint/page';
+import { requireVersion } from '../sharepoint/version';
 import { COLUMN_VALUES_SCHEMA, defineTool, PAGE_PATH_SCHEMA } from './defineTool';
 
 interface Input {
@@ -38,10 +39,11 @@ export function setPageMetadata(context: SharePointContext): ToolDefinition<Inpu
       const values = resolveValues(await getWritableFields(getPagesLibrary(context, sp)), input.values);
       // The version is read before the values, so a change in between is refused rather than overwritten.
       const { item, etag } = await getPageItem(context, sp, pagePath);
+      const version = requireVersion(etag);
       const current = await item.fieldValuesAsText<Record<string, string>>();
 
       return {
-        input: { pagePath, values: input.values, ...(etag ? { etag } : {}) },
+        input: { pagePath, values: input.values, etag: version },
         summary: `Update ${values.length === 1 ? 'a property' : `${values.length} properties`} of this page`,
         details: [
           { label: 'Page', value: pagePath },
@@ -58,7 +60,7 @@ export function setPageMetadata(context: SharePointContext): ToolDefinition<Inpu
       const values = resolveValues(await getWritableFields(getPagesLibrary(context, sp)), input.values);
       const { item } = await getPageItem(context, sp, pagePath);
       // With the version from the dialog, SharePoint refuses the change if someone edited the page meanwhile.
-      await item.update(toRequestBody(await ensurePeople(sp, values)), input.etag ?? '*');
+      await item.update(toRequestBody(await ensurePeople(sp, values)), requireVersion(input.etag));
 
       return {
         pagePath,

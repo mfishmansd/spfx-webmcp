@@ -71,6 +71,16 @@ Set `access: 'write'`. The registry then shows a confirmation dialog before `exe
 
 The spfx-webmcp extension supplies the dialog. If it may not be deployed, add your own with `addConfirmationProvider`, for example `createFluentConfirmationProvider()` from `spfx-webmcp/fluent`, which needs React 18 and Fluent UI 8. Without a dialog, write calls are refused.
 
+## What if the web part is on the page twice?
+
+Both instances share the tool name, and calls go to one of them. By default that is the one added last. To make it the one the user last clicked in or moved the focus to, add this after registering:
+
+```ts
+this._stopActivating = activateOnInteraction(this.domElement, [this._tool]);
+```
+
+Import `activateOnInteraction` from `spfx-webmcp`, and call `this._stopActivating()` in `onDispose`.
+
 ## What about application customizers?
 
 SharePoint can start an application customizer again without disposing it. Register with `onExisting: 'replace'` there.

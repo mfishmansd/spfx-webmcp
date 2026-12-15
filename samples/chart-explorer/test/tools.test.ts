@@ -15,7 +15,7 @@ describe('chart tools', () => {
   beforeEach(async () => {
     registry = createToolRegistry();
     explorer = new Explorer(new SampleDataProvider(projects));
-    unregister = registerChartTools(registry, explorer, 'test');
+    unregister = registerChartTools(registry, explorer, 'test', document.body);
     await explorer.start();
   });
 
@@ -70,8 +70,38 @@ describe('chart tools', () => {
     expect(explorer.getState()).toMatchObject({ chart: { title: 'Number of items by Product' }, isLoading: false });
   });
 
+  it('works with the chart the user last clicked in when there are two', async () => {
+    unregister();
+    const add = async (): Promise<{ element: HTMLElement; chart: Explorer; remove: () => void }> => {
+      const element = document.createElement('div');
+      const chart = new Explorer(new SampleDataProvider(projects));
+      const remove = registerChartTools(registry, chart, 'test', element);
+      await chart.start();
+      return { element, chart, remove };
+    };
+    const first = await add();
+    const second = await add();
+    await second.chart.show({ measure: 'count', groupBy: 'Shop' });
+    const title = async (): Promise<string> => (await call('view.get')).data.title;
+    const [firstTitle, secondTitle] = [first, second].map(({ chart }) => chart.getState().chart?.title);
+    expect(firstTitle).not.toBe(secondTitle);
+
+    expect(await title()).toBe(secondTitle);
+    first.element.dispatchEvent(new Event('pointerdown'));
+    expect(await title()).toBe(firstTitle);
+    second.element.dispatchEvent(new Event('focusin'));
+    expect(await title()).toBe(secondTitle);
+
+    second.remove();
+    expect(await title()).toBe(firstTitle);
+    second.element.dispatchEvent(new Event('pointerdown'));
+    expect(await title()).toBe(firstTitle);
+    first.remove();
+    expect(registry.list()).toEqual([]);
+  });
+
   it('unregisters, and registers nothing when a name is taken', () => {
-    expect(() => registerChartTools(registry, explorer, 'other')).toThrow();
+    expect(() => registerChartTools(registry, explorer, 'other', document.body)).toThrow();
     expect(registry.list()).toHaveLength(4);
     unregister();
     expect(registry.list()).toHaveLength(0);

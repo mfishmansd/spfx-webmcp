@@ -22,7 +22,7 @@ describe('help desk tools', () => {
     await board.setUp();
     confirm = jest.fn().mockResolvedValue(true);
     registry.addConfirmationProvider({ confirm });
-    registerHelpDeskTools(registry, board, 'sample');
+    registerHelpDeskTools(registry, board, 'sample', document.body);
   });
 
   it('finds urgent, unassigned requests and highlights them', async () => {
@@ -76,6 +76,24 @@ describe('help desk tools', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it('does not overwrite a change made while the dialog is open, and never shows agents the version', async () => {
+    const id = idOf(/Badge/);
+    confirm.mockImplementationOnce(async () => {
+      await store.update(id, { assignee: 'Avery Chen' }, (await store.get(id)).version);
+      return true;
+    });
+    expect(await registry.execute('helpdesk.requests.update', { id, assignee: 'me' })).toMatchObject({ error: { code: 'CONFLICT' } });
+    expect((await store.get(id)).assignee).toBe('Avery Chen');
+
+    const results = [
+      await registry.execute('helpdesk.requests.find', {}),
+      await registry.execute('helpdesk.requests.create', { title: 'x' }),
+      await registry.execute('helpdesk.requests.update', { id, assignee: 'me' })
+    ];
+    expect(results.map(({ ok }) => ok)).toEqual([true, true, true]);
+    expect(JSON.stringify(results)).not.toContain('version');
+  });
+
   it('summarizes the last week', async () => {
     expect(await registry.execute('helpdesk.requests.summary')).toMatchObject({
       ok: true,
@@ -111,7 +129,7 @@ describe('help desk tools', () => {
       { name: 'helpdesk.requests.create', description: 'x', access: 'read', inputSchema: { type: 'object' }, execute: () => 1 },
       { owner: 'other' }
     );
-    expect(() => registerHelpDeskTools(other, board, 'sample')).toThrow();
+    expect(() => registerHelpDeskTools(other, board, 'sample', document.body)).toThrow();
     expect(other.list().map(({ owner }) => owner)).toEqual(['other']);
   });
 });
