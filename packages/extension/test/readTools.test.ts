@@ -105,9 +105,10 @@ describe('read tools', () => {
           pagePath: PAGE_PATH,
           url: `${WEB_URL}/SitePages/Welcome.aspx`,
           createdBy: 'Ada',
-          created: '2026-01-01T00:00:00Z',
+          created: '2026-01-01T00:00:00+00:00',
           modifiedBy: 'Grace',
-          modified: '2026-02-01T00:00:00Z',
+          modified: '2026-02-01T00:00:00+00:00',
+          timeZone: '(UTC) Coordinated Universal Time',
           version: '2.1',
           isDraft: true,
           columns: [
@@ -145,6 +146,7 @@ describe('read tools', () => {
         ok: true,
         data: {
           totalResults: 1,
+          timeZone: '(UTC) Coordinated Universal Time',
           results: [
             { title: 'Budget', url: `${WEB_URL}/budget.xlsx`, summary: 'The budget… for 2026', author: '', modified: '', fileType: '' }
           ]
@@ -162,9 +164,65 @@ describe('read tools', () => {
         request: { Querytext: `(a OR b) path:"${WEB_URL}/"`, RowLimit: 1, StartRow: 3 }
       });
     });
+
+    it.each(['a) OR (b', '(a OR b', 'a OR b)', '"a OR b'])(
+      'refuses %j for this site, since it could escape the site filter',
+      async (query) => {
+        expect(await run('sp.search.query', { query, scope: 'site' })).toMatchObject({
+          error: { code: 'INVALID_INPUT', message: expect.stringContaining('closed') }
+        });
+        expect(sharePoint.requests).toEqual([]);
+      }
+    );
+
+    it('allows parentheses that nest, and any inside quoted phrases', async () => {
+      respond(1);
+      const query = '(budget OR forecast) AND ("Q4 (draft)" OR title:plan)';
+      expect(await run('sp.search.query', { query, scope: 'site' })).toMatchObject({ ok: true });
+      expect(sharePoint.requests[0].body).toMatchObject({ request: { Querytext: `(${query}) path:"${WEB_URL}/"` } });
+    });
+
+    it('does not check queries across the tenant, which have no filter to escape', async () => {
+      respond(1);
+      expect(await run('sp.search.query', { query: 'a) OR (b' })).toMatchObject({ ok: true });
+    });
   });
 
   describe('sp.list.query', () => {
+    it('gives date columns in the site time zone, in one batched request', async () => {
+      sharePoint.timeZone('(UTC-05:00) Eastern Time (US and Canada)', -5 * 60).on('GET', /items/, [
+        { Id: 1, Title: '2026-12-01T10:00:00Z', Due: '2026-12-01T10:00:00Z', Modified: '2026-12-02T15:30:00Z' },
+        { Id: 2, Title: 'Not a date', Due: null, Modified: '2026-12-01T10:00:00Z' }
+      ]);
+
+      expect(await run('sp.list.query', { list: 'Tasks', fields: ['Title', 'Due', 'Modified'] })).toEqual({
+        ok: true,
+        data: {
+          items: [
+            {
+              Id: 1,
+              Title: '2026-12-01T05:00:00-05:00',
+              Due: '2026-12-01T05:00:00-05:00',
+              Modified: '2026-12-02T10:30:00-05:00'
+            },
+            { Id: 2, Title: 'Not a date', Due: null, Modified: '2026-12-01T05:00:00-05:00' }
+          ],
+          hasMore: false,
+          timeZone: '(UTC-05:00) Eastern Time (US and Canada)'
+        }
+      });
+      expect(sharePoint.batches).toBe(1);
+    });
+
+    it('makes no time zone request when no column holds a time', async () => {
+      sharePoint.on('GET', /items/, [{ Id: 1, Title: 'Plain' }]);
+      expect(await run('sp.list.query', { list: 'Tasks', fields: ['Title'] })).toEqual({
+        ok: true,
+        data: { items: [{ Id: 1, Title: 'Plain' }], hasMore: false }
+      });
+      expect(sharePoint.batches).toBe(0);
+    });
+
     it('selects, expands, filters and pages', async () => {
       sharePoint.on('GET', "web/lists/getByTitle('Bob''s tasks')/items", [
         { 'odata.type': 'SP.Data.TasksItem', Id: 5, Status: 'Open', Owner: { 'odata.id': 'x', Title: 'Ada' } },
@@ -268,7 +326,7 @@ describe('read tools', () => {
         { Id: 'a', Title: 'Documents', BaseType: 1, ItemCount: 4 },
         { Id: 'b', Title: 'Tasks', BaseType: 0, ItemCount: 2 }
       ])
-      .on('GET', 'web', { Title: 'HR', Description: '', Url: WEB_URL, Created: '2026-01-01T00:00:00Z', Language: 1033 })
+      .on('GET', 'web', { Title: 'HR', Description: '', Url: WEB_URL, Created: '2026-01-01T00:00:00.06', Language: 1033 })
       .on('GET', 'site', { GroupId: '00000000-0000-0000-0000-000000000000', IsHubSite: false });
 
     expect(await run('sp.site.getInfo')).toEqual({
@@ -277,7 +335,8 @@ describe('read tools', () => {
         title: 'HR',
         description: '',
         url: WEB_URL,
-        created: '2026-01-01T00:00:00Z',
+        created: '2026-01-01T00:00:00+00:00',
+        timeZone: '(UTC) Coordinated Universal Time',
         language: 1033,
         isHubSite: false,
         isGroupConnected: false,
@@ -381,6 +440,111 @@ describe('read tools', () => {
     it('returns an empty list when nobody matches', async () => {
       sharePoint.on('POST', /clientpeoplepickersearchuser/i, { ClientPeoplePickerSearchUser: '[]' });
       expect(await run('sp.user.resolve', { query: 'zz' })).toEqual({ ok: true, data: { people: [] } });
+    });
+  });
+
+  describe('sp.news.list', () => {
+
+    const withTimeZone = (): void => {
+      sharePoint.timeZone('(UTC-08:00) Pacific Time (US and Canada)', -8 * 60);
+    };
+    it('returns published news on this site, newest first, without drafts', async () => {
+      withTimeZone();
+      sharePoint.on('GET', /getList\('\/sites\/hr\/SitePages'\)\/items/i, [
+        {
+          Title: 'Holiday hours',
+          Description: 'Offices close early.',
+          FileRef: '/sites/hr/SitePages/Holiday-hours.aspx',
+          FirstPublishedDate: '2026-12-10T09:00:00Z',
+          Author: { Title: 'Ada Lovelace' }
+        },
+        { Title: 'Unpublished draft', Description: null, FileRef: '/sites/hr/SitePages/Draft.aspx', FirstPublishedDate: null }
+      ]);
+
+      expect(await run('sp.news.list', { top: 3 })).toEqual({
+        ok: true,
+        data: {
+          scope: 'site',
+          timeZone: '(UTC-08:00) Pacific Time (US and Canada)',
+          posts: [
+            {
+              title: 'Holiday hours',
+              url: `${WEB_URL}/SitePages/Holiday-hours.aspx`,
+              description: 'Offices close early.',
+              author: 'Ada Lovelace',
+              published: '2026-12-10T01:00:00-08:00'
+            }
+          ]
+        }
+      });
+      const query = new URLSearchParams(sharePoint.requests[0].url.split('?')[1]);
+      expect(query.get('$filter')).toBe('PromotedState eq 2');
+      expect(query.get('$orderby')).toBe('FirstPublishedDate desc');
+    });
+
+    it('handles time zones ahead of UTC with half-hour offsets', async () => {
+      sharePoint
+        .on('GET', /getList\('\/sites\/hr\/SitePages'\)\/items/i, [
+          { Title: 'Diwali', FileRef: '/sites/hr/SitePages/Diwali.aspx', FirstPublishedDate: '2026-12-10T20:00:00Z' }
+        ])
+        .timeZone('(UTC+05:30) Chennai, Kolkata, Mumbai, New Delhi', 5 * 60 + 30);
+      expect(await run('sp.news.list')).toMatchObject({
+        data: { posts: [{ published: '2026-12-11T01:30:00+05:30' }] }
+      });
+    });
+
+    it('searches every site in the hub', async () => {
+      withTimeZone();
+      sharePoint
+        .on('GET', /^site\?/i, { HubSiteId: '55555555-5555-5555-5555-555555555555' })
+        .on('POST', /search\/postquery/i, {
+          PrimaryQueryResult: {
+            RelevantResults: {
+              TotalRows: 1,
+              Table: {
+                Rows: [
+                  {
+                    Cells: [
+                      { Key: 'Title', Value: 'Q4 results' },
+                      { Key: 'Path', Value: 'https://contoso.sharepoint.com/sites/finance/SitePages/Q4.aspx' },
+                      { Key: 'Author', Value: 'Grace Hopper;Ada Lovelace' },
+                      { Key: 'FirstPublishedDate', Value: '2026-12-11T08:00:00.0000000Z' },
+                      { Key: 'SiteTitle', Value: 'Finance' }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        });
+
+      expect(await run('sp.news.list', { scope: 'hub' })).toEqual({
+        ok: true,
+        data: {
+          scope: 'hub',
+          timeZone: '(UTC-08:00) Pacific Time (US and Canada)',
+          posts: [
+            {
+              title: 'Q4 results',
+              url: 'https://contoso.sharepoint.com/sites/finance/SitePages/Q4.aspx',
+              description: '',
+              author: 'Grace Hopper',
+              published: '2026-12-11T00:00:00-08:00',
+              site: 'Finance'
+            }
+          ]
+        }
+      });
+      expect(JSON.stringify(sharePoint.sent('POST').find(({ url }) => /postquery/i.test(url))!.body)).toContain(
+        'PromotedState:2 DepartmentId:{55555555-5555-5555-5555-555555555555}'
+      );
+    });
+
+    it('explains when the site is not in a hub', async () => {
+      sharePoint.on('GET', /^site\?/i, { HubSiteId: '00000000-0000-0000-0000-000000000000' });
+      expect(await run('sp.news.list', { scope: 'hub' })).toMatchObject({
+        error: { code: 'NOT_FOUND', message: expect.stringContaining('not part of a hub') }
+      });
     });
   });
 });

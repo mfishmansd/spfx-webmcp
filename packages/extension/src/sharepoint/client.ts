@@ -7,6 +7,7 @@ import '@pnp/sp/folders';
 import '@pnp/sp/items';
 import '@pnp/sp/lists';
 import '@pnp/sp/profiles';
+import '@pnp/sp/regional-settings';
 import '@pnp/sp/search';
 import '@pnp/sp/security';
 import '@pnp/sp/site-users';

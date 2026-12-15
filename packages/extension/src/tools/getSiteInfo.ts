@@ -1,6 +1,7 @@
 import type { ToolDefinition } from 'spfx-webmcp';
 import { getSp, type SharePointContext } from '../sharepoint/client';
 import { clip } from '../sharepoint/text';
+import { toSiteTimes } from '../sharepoint/time';
 import { defineTool } from './defineTool';
 
 interface WebInfo {
@@ -31,7 +32,7 @@ export function getSiteInfo(context: SharePointContext): ToolDefinition<Record<s
   return defineTool<Record<string, never>>({
     name: 'sp.site.getInfo',
     title: 'Read site information',
-    description: 'Returns the current site\'s title, description, URL and its visible lists and libraries.',
+    description: 'Returns the current site\'s title, description, URL, time zone and its visible lists and libraries.',
     access: 'read',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async execute() {
@@ -44,11 +45,16 @@ export function getSiteInfo(context: SharePointContext): ToolDefinition<Record<s
           .filter('Hidden eq false')
           .top(MAX_LISTS + 1)<ListInfo[]>()
       ]);
+      const {
+        timeZone,
+        times: [created]
+      } = await toSiteTimes(sp, [web.Created]);
       return {
         title: web.Title,
         description: clip(web.Description, 300),
         url: web.Url,
-        created: web.Created,
+        created,
+        timeZone,
         language: web.Language,
         isHubSite: site.IsHubSite,
         isGroupConnected: Boolean(site.GroupId) && site.GroupId !== EMPTY_GUID,

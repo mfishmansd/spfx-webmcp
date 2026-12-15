@@ -16,6 +16,7 @@
               "sp.list.query",
               "sp.user.checkPermission",
               "sp.site.getInfo",
+              "sp.news.list",
               "sp.page.setMetadata",
               "sp.page.createFromTemplate",
               "sp.list.getSchema",

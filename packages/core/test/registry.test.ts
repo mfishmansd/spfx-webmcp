@@ -87,6 +87,24 @@ describe('tool registry', () => {
       handle.unregister();
       expect(listener).not.toHaveBeenCalled();
     });
+
+    it.each([
+      [false, ['[spfx-webmcp] A registry listener failed.']],
+      [true, ['[spfx-webmcp] A registry listener failed.', expect.objectContaining({ message: 'boom' })]]
+    ])('keeps going when a listener throws, logging the error only in debug (%s)', (debug, logged) => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const later = jest.fn();
+      registry.configure({ debug });
+      registry.subscribe(() => {
+        throw new Error('boom');
+      });
+      registry.subscribe(later);
+
+      registry.register(readTool(), { owner: 'a' });
+      expect(later).toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(...logged);
+      error.mockRestore();
+    });
   });
 
   describe('execution', () => {

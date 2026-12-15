@@ -31,6 +31,10 @@ To try a change on SharePoint, upload the built `.sppkg` to the app catalog of a
 - Write tools set `access: 'write'`, are off by default, and need a `prepare` step that describes the exact change for the confirmation dialog.
 - Throw `ToolError` with a clear message for problems the agent should know about. Never return raw SharePoint responses or exceptions.
 
+## Releasing the library
+
+The extension and samples pin the exact library version. When you change the version in `packages/core/package.json`, change their `spfx-webmcp` dependency to match and run `npm install`. Otherwise npm installs the published version from the registry instead of linking your local copy, and the build silently uses old code.
+
 ## Security issues
 
 Do not open a public issue. Use GitHub's **Report a vulnerability** on the Security tab of this repository.

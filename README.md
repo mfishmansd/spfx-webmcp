@@ -10,11 +10,11 @@ Expose SharePoint to browser AI agents as [WebMCP](https://github.com/webmachine
 
 WebMCP is a proposed browser API that lets a page offer functions to an AI agent, each with a description and a JSON Schema. This project brings it to SharePoint Framework (SPFx):
 
-- **An extension** that administrators deploy tenant-wide, with twelve ready-made SharePoint tools.
+- **An extension** that administrators deploy tenant-wide, with thirteen ready-made SharePoint tools.
 - **A library** that lets any SPFx web part or extension add its own tools to the same registry.
 - **An inspector web part** for developers to see and run every tool on a page.
 
-> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. All twelve tools have run on one live development tenant. Adding a person who has not used the site yet, by email address, is covered by unit tests only. Claude in Chrome has used the [chart explorer demo](samples/chart-explorer) on that tenant in a normal conversation. It has not been used in production, so start in a development tenant.
+> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. The first twelve tools have run on one live development tenant; `sp.news.list` has unit tests only so far. Adding a person who has not used the site yet, by email address, is covered by unit tests only. Claude in Chrome has used the [chart explorer demo](samples/chart-explorer) on that tenant in a normal conversation. It has not been used in production, so start in a development tenant.
 
 ## Tools
 
@@ -28,12 +28,13 @@ WebMCP is a proposed browser API that lets a page offer functions to an AI agent
 | `sp.user.checkPermission` | Read | Whether the user may do something on a site, list, item or page |
 | `sp.user.resolve` | Read | Finds people by name or email, for people columns |
 | `sp.site.getInfo` | Read | Site details and its lists and libraries |
+| `sp.news.list` | Read | Latest news posts on the site or across its hub |
 | `sp.page.setMetadata` | **Write** | Changes a page's title, description or other columns |
 | `sp.page.createFromTemplate` | **Write** | Creates a draft page from a page template |
 | `sp.list.addItem` | **Write** | Adds an item to a list |
 | `sp.list.updateItem` | **Write** | Changes columns of a list item, showing old and new values |
 
-Only the read tools are on by default. Neither page tool publishes anything. People columns take a user id or an email address; someone who has not used the site yet is added to it when the item is saved, as SharePoint's own people picker does.
+Only the read tools are on by default. Neither page tool publishes anything. Times come back in the site's regional time zone with their UTC offset, such as `2026-12-10T09:00:00-08:00`, and results name the time zone. People columns take a user id or an email address; someone who has not used the site yet is added to it when the item is saved, as SharePoint's own people picker does.
 
 ## Browser and agent support
 

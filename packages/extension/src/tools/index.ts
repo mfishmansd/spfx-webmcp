@@ -7,6 +7,7 @@ import { getCurrentPage } from './getCurrentPage';
 import { getListSchema } from './getListSchema';
 import { getPageMetadata } from './getPageMetadata';
 import { getSiteInfo } from './getSiteInfo';
+import { listNews } from './listNews';
 import { queryList } from './queryList';
 import { resolveUser } from './resolveUser';
 import { search } from './search';
@@ -27,6 +28,7 @@ export function createStandardTools(context: SharePointContext): AnyTool[] {
     checkPermission(context),
     resolveUser(context),
     getSiteInfo(context),
+    listNews(context),
     setPageMetadata(context),
     createPageFromTemplate(context),
     addListItem(context),

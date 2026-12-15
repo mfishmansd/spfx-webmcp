@@ -2,6 +2,7 @@ import { ToolError, type ToolDefinition } from 'spfx-webmcp';
 import { getSp, type SharePointContext } from '../sharepoint/client';
 import { getList } from '../sharepoint/lists';
 import { clip } from '../sharepoint/text';
+import { localizeTimes } from '../sharepoint/time';
 import { defineTool } from './defineTool';
 
 interface Input {
@@ -24,7 +25,7 @@ export function queryList(context: SharePointContext): ToolDefinition<Input> {
     name: 'sp.list.query',
     title: 'Query list items',
     description:
-      'Returns items from a list or library in the current site. Use sp.site.getInfo to find lists. To page, pass the returned nextAfterId as afterId.',
+      'Returns items from a list or library in the current site. Use sp.site.getInfo to find lists and sp.list.getSchema for column names. Times are in the site\'s time zone, with their UTC offset. To page, pass the returned nextAfterId as afterId.',
     access: 'read',
     inputSchema: {
       type: 'object',
@@ -56,7 +57,8 @@ export function queryList(context: SharePointContext): ToolDefinition<Input> {
       const expanded = Array.from(new Set(selected.filter((f) => f.includes('/')).map((f) => f.split('/')[0])));
       const filters = [afterId !== undefined ? `Id gt ${afterId}` : '', filter ? `(${filter})` : ''].filter(Boolean);
 
-      let query = getList(getSp(context), list)
+      const sp = getSp(context);
+      let query = getList(sp, list)
         .items.select(...selected)
         .orderBy(orderBy ?? 'Id', !descending)
         // One extra item shows whether there are more.
@@ -69,10 +71,14 @@ export function queryList(context: SharePointContext): ToolDefinition<Input> {
       }
 
       const rows = await query<Record<string, unknown>[]>();
-      const items = rows.slice(0, top).map((row) => pick(row, selected));
+      const { values: items, timeZone } = await localizeTimes(
+        sp,
+        rows.slice(0, top).map((row) => pick(row, selected))
+      );
       const hasMore = rows.length > top;
       return {
         items,
+        ...(timeZone ? { timeZone } : {}),
         hasMore,
         ...(hasMore && sortsById ? { nextAfterId: items[items.length - 1].Id } : {})
       };

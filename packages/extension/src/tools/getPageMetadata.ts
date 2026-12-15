@@ -3,6 +3,7 @@ import { getSp, type SharePointContext } from '../sharepoint/client';
 import { getWritableFields, readTextValue } from '../sharepoint/fieldValues';
 import { getPageItem, getPagesLibrary, resolvePagePath, toAbsoluteUrl } from '../sharepoint/page';
 import { clip } from '../sharepoint/text';
+import { toSiteTimes } from '../sharepoint/time';
 import { defineTool, PAGE_PATH_SCHEMA } from './defineTool';
 
 interface Input {
@@ -45,14 +46,19 @@ export function getPageMetadata(context: SharePointContext): ToolDefinition<Inpu
         item.fieldValuesAsText<Record<string, string>>(),
         getWritableFields(getPagesLibrary(context, sp))
       ]);
+      const {
+        timeZone,
+        times: [created, modified]
+      } = await toSiteTimes(sp, [details.Created, details.Modified]);
 
       return {
         pagePath,
         url: toAbsoluteUrl(context, pagePath),
         createdBy: details.Author.Title,
-        created: details.Created,
+        created,
         modifiedBy: details.Editor.Title,
-        modified: details.Modified,
+        modified,
+        timeZone,
         version: `${file.MajorVersion}.${file.MinorVersion}`,
         isDraft: file.MinorVersion > 0,
         columns: fields.map((field) => ({

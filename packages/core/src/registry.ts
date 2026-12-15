@@ -311,8 +311,9 @@ class Registry implements ToolRegistry {
     for (const listener of Array.from(this._listeners)) {
       try {
         listener();
-      } catch {
-        console.error('[spfx-webmcp] A registry listener failed.');
+      } catch (error) {
+        // Listeners belong to page code, but the exception can still hold data, so it is logged only when asked for.
+        console.error('[spfx-webmcp] A registry listener failed.', ...(this._configuration.debug ? [error] : []));
       }
     }
   }

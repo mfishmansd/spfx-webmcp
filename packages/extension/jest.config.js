@@ -1,3 +1,7 @@
+// SharePoint sends some times without a zone. Run away from UTC, as CI machines are, so that reading one as
+// local time fails a test instead of passing by accident.
+process.env.TZ = 'America/Los_Angeles';
+
 // Plain Jest rather than the Heft plugin, which cannot transform the ES modules PnPjs ships.
 module.exports = {
   testEnvironment: '<rootDir>/test/environment.js',

@@ -8,6 +8,7 @@ import { context } from './fakeSharePoint';
 const READ_TOOLS = [
   'sp.list.getSchema',
   'sp.list.query',
+  'sp.news.list',
   'sp.page.getCurrent',
   'sp.page.getMetadata',
   'sp.search.query',
