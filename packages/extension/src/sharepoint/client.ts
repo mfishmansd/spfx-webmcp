@@ -6,8 +6,10 @@ import '@pnp/sp/files';
 import '@pnp/sp/folders';
 import '@pnp/sp/items';
 import '@pnp/sp/lists';
+import '@pnp/sp/profiles';
 import '@pnp/sp/search';
 import '@pnp/sp/security';
+import '@pnp/sp/site-users';
 import '@pnp/sp/sites';
 import '@pnp/sp/webs';
 

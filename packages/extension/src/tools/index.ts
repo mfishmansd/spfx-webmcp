@@ -4,11 +4,14 @@ import { addListItem } from './addListItem';
 import { checkPermission } from './checkPermission';
 import { createPageFromTemplate } from './createPageFromTemplate';
 import { getCurrentPage } from './getCurrentPage';
+import { getListSchema } from './getListSchema';
 import { getPageMetadata } from './getPageMetadata';
 import { getSiteInfo } from './getSiteInfo';
 import { queryList } from './queryList';
+import { resolveUser } from './resolveUser';
 import { search } from './search';
 import { setPageMetadata } from './setPageMetadata';
+import { updateListItem } from './updateListItem';
 
 // Each tool has its own input type. The registry validates input before a tool sees it.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -20,10 +23,13 @@ export function createStandardTools(context: SharePointContext): AnyTool[] {
     getPageMetadata(context),
     search(context),
     queryList(context),
+    getListSchema(context),
     checkPermission(context),
+    resolveUser(context),
     getSiteInfo(context),
     setPageMetadata(context),
     createPageFromTemplate(context),
-    addListItem(context)
+    addListItem(context),
+    updateListItem(context)
   ];
 }

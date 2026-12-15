@@ -18,7 +18,10 @@
               "sp.site.getInfo",
               "sp.page.setMetadata",
               "sp.page.createFromTemplate",
-              "sp.list.addItem"
+              "sp.list.getSchema",
+              "sp.user.resolve",
+              "sp.list.addItem",
+              "sp.list.updateItem"
             ],
             "debug": true
           }

@@ -112,7 +112,7 @@ describe('write tools', () => {
       [{ Due: '2026-12-31' }, /required: Title/],
       [{ Title: 'x', Priority: 'Urgent' }, /allows only: High, Low/],
       [{ Title: 'x', Due: '2026-02-30' }, /needs a date/],
-      [{ Title: 'x', Owner: 'ada@contoso.com' }, /numeric id/],
+      [{ Title: 'x', Owner: 'Ada' }, /user id or an email address/],
       [{ Title: 'x', Nope: 1 }, /Editable columns: Title, Due, _Priority, Owner/]
     ])('rejects %j before asking the user', async (values, message) => {
       withList();
@@ -122,11 +122,111 @@ describe('write tools', () => {
       expect(confirm).not.toHaveBeenCalled();
     });
 
+    it('adds people given by email address to the site after the user confirms', async () => {
+      withList();
+      sharePoint.on('POST', 'web/ensureuser', { Id: 31 });
+      confirm.mockImplementation(async () => {
+        expect(sharePoint.sent('POST')).toEqual([]);
+        return true;
+      });
+      expect(await run('sp.list.addItem', { list: 'Tasks', values: { Title: 'x', Owner: 'Ada@contoso.com' } })).toMatchObject({
+        ok: true
+      });
+      expect(confirm.mock.calls[0][0].details).toContainEqual({ label: 'Owner', value: 'Ada@contoso.com' });
+      expect(sharePoint.sent('POST')).toMatchObject([
+        { url: 'web/ensureuser', body: { logonName: 'Ada@contoso.com' } },
+        { body: { Title: 'x', OwnerId: 31 } }
+      ]);
+    });
+
+    it('writes nothing when a person cannot be found', async () => {
+      withList();
+      sharePoint.on('POST', 'web/ensureuser', { 'odata.error': {} }, 500);
+      expect(await run('sp.list.addItem', { list: 'Tasks', values: { Title: 'x', Owner: 'nobody@contoso.com' } })).toMatchObject({
+        error: { code: 'NOT_FOUND', message: expect.stringContaining('nobody@contoso.com') }
+      });
+      expect(sharePoint.sent('POST').filter(({ url }) => url.includes('/items'))).toEqual([]);
+    });
+
     it('refuses document libraries', async () => {
       withList({ BaseType: 1 });
       expect(await run('sp.list.addItem', { list: 'Documents', values: { Title: 'x' } })).toMatchObject({
         error: { code: 'INVALID_INPUT', message: expect.stringContaining('library') }
       });
+    });
+  });
+
+  describe('sp.list.updateItem', () => {
+    const listId = '33333333-3333-3333-3333-333333333333';
+
+    beforeEach(() => {
+      sharePoint
+        .on('GET', /\/fields\?/, [
+          field('Title', 'Text', { Required: true }),
+          field('Status', 'Choice', { Choices: ['Open', 'Resolved'] }),
+          field('Owner', 'User')
+        ])
+        .on('GET', /items\(42\)\/FieldValuesAsText/i, { Title: 'Printer jam', Status: 'Open', Owner: 'Ada Lovelace' })
+        .on('GET', /items\(42\)\?/i, { 'odata.etag': '"4"', Id: 42 })
+        .on('GET', /^web\/lists/, {
+          Id: listId,
+          Title: 'Tickets',
+          DefaultDisplayFormUrl: '/sites/hr/Lists/Tickets/DispForm.aspx'
+        })
+        .on('POST', `web/lists('${listId}')/items(42)`, {});
+    });
+
+    it('shows old and new values, then updates the version the user saw', async () => {
+      expect(await run('sp.list.updateItem', { list: 'Tickets', itemId: 42, values: { Status: 'Resolved' } })).toEqual({
+        ok: true,
+        data: {
+          id: 42,
+          list: 'Tickets',
+          url: `${WEB_URL}/Lists/Tickets/DispForm.aspx?ID=42`,
+          updated: ['Status']
+        }
+      });
+      expect(confirm.mock.calls[0][0]).toMatchObject({
+        summary: 'Update a column of "Printer jam" in "Tickets"',
+        details: [
+          { label: 'Site', value: WEB_URL },
+          { label: 'Item', value: 'Printer jam (id 42)' },
+          { label: 'Status', value: 'Open → Resolved' }
+        ]
+      });
+      expect(sharePoint.sent('POST')).toMatchObject([{ body: { Status: 'Resolved' }, ifMatch: '"4"' }]);
+    });
+
+    it('reports a conflict when someone else changed the item meanwhile', async () => {
+      sharePoint.override('POST', /items\(42\)$/, {}, 412);
+      expect(await run('sp.list.updateItem', { list: 'Tickets', itemId: 42, values: { Status: 'Resolved' } })).toMatchObject({
+        error: { code: 'CONFLICT' }
+      });
+    });
+
+    it('sends nothing when the user declines', async () => {
+      confirm.mockResolvedValue(false);
+      await run('sp.list.updateItem', { list: 'Tickets', itemId: 42, values: { Status: 'Resolved' } });
+      expect(sharePoint.sent('POST')).toEqual([]);
+    });
+
+    it.each([
+      [{ Status: 'Closed' }, /allows only: Open, Resolved/],
+      [{ Title: null }, /required/],
+      [{ Nope: 1 }, /no editable column/]
+    ])('rejects %j before asking the user', async (values, message) => {
+      expect(await run('sp.list.updateItem', { list: 'Tickets', itemId: 42, values })).toMatchObject({
+        error: { code: 'INVALID_INPUT', message: expect.stringMatching(message) }
+      });
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it('says when the item does not exist', async () => {
+      sharePoint.override('GET', /items\(43\)/i, {}, 404);
+      expect(await run('sp.list.updateItem', { list: 'Tickets', itemId: 43, values: { Status: 'Resolved' } })).toMatchObject({
+        error: { code: 'NOT_FOUND' }
+      });
+      expect(confirm).not.toHaveBeenCalled();
     });
   });
 

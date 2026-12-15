@@ -298,4 +298,89 @@ describe('read tools', () => {
       }
     }
   });
+
+  describe('sp.list.getSchema', () => {
+    it('describes each editable column and how to set it', async () => {
+      sharePoint
+        .on('GET', /^web\/lists\/getByTitle\('Tasks'\)\/fields/i, [
+          field('Title', 'Text', { Required: true, MaxLength: 255 }),
+          field('Due', 'DateTime', { DisplayFormat: 0 }),
+          field('Status', 'Choice', { Choices: ['Open', 'Done'], FillInChoice: false }),
+          field('Owner', 'User'),
+          field('Project', 'Lookup', { LookupList: '{44444444-4444-4444-4444-444444444444}' }),
+          field('Total', 'Calculated')
+        ])
+        .on('GET', /^web\/lists\/getByTitle\('Tasks'\)/i, { Id: 'list-id', Title: 'Tasks', BaseType: 0, ItemCount: 42 });
+
+      expect(await run('sp.list.getSchema', { list: 'Tasks' })).toEqual({
+        ok: true,
+        data: {
+          id: 'list-id',
+          title: 'Tasks',
+          isLibrary: false,
+          itemCount: 42,
+          columns: [
+            { name: 'Title', title: 'Title', type: 'Text', format: 'text', required: true, maxLength: 255 },
+            { name: 'Due', title: 'Due', type: 'DateTime', format: 'date such as 2026-12-31' },
+            { name: 'Status', title: 'Status', type: 'Choice', format: 'one of choices', choices: ['Open', 'Done'] },
+            { name: 'Owner', title: 'Owner', type: 'User', format: 'user id or email address' },
+            {
+              name: 'Project',
+              title: 'Project',
+              type: 'Lookup',
+              format: 'item id in lookupList',
+              lookupList: '44444444-4444-4444-4444-444444444444'
+            }
+          ],
+          readOnlyColumns: ['Id', 'Created', 'Modified', 'Author', 'Editor']
+        }
+      });
+    });
+
+    it('says when the list does not exist', async () => {
+      sharePoint.on('GET', /^web\/lists/, { 'odata.error': {} }, 404);
+      expect(await run('sp.list.getSchema', { list: 'Nope' })).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    });
+  });
+
+  describe('sp.user.resolve', () => {
+    const person = (name: string, email: string, extra: object = {}): object => ({
+      Key: `i:0#.f|membership|${email}`,
+      DisplayText: name,
+      EntityType: 'User',
+      EntityData: { Email: email, ...extra }
+    });
+
+    it('finds people and gives the site id of those who have one', async () => {
+      sharePoint
+        .on('POST', /clientpeoplepickersearchuser/i, {
+          ClientPeoplePickerSearchUser: JSON.stringify([
+            person('Ada Lovelace', 'ada@contoso.com', { Title: 'Engineer', Department: 'R&D' }),
+            person('Adam Smith', 'adam@contoso.com'),
+            { Key: 'c:0o.c|federateddirectoryclaimprovider|1', DisplayText: 'Admins', EntityType: 'FormsRole' }
+          ])
+        })
+        .on('GET', /^web\/siteUsers\(@v\).*\|ada@contoso\.com'$/i, { Id: 9 })
+        .on('GET', /^web\/siteUsers\(@v\)/i, {}, 404);
+
+      expect(await run('sp.user.resolve', { query: 'ada' })).toEqual({
+        ok: true,
+        data: {
+          people: [
+            { name: 'Ada Lovelace', email: 'ada@contoso.com', jobTitle: 'Engineer', department: 'R&D', id: 9 },
+            { name: 'Adam Smith', email: 'adam@contoso.com', id: null }
+          ],
+          note: expect.stringContaining('email address')
+        }
+      });
+      expect(sharePoint.sent('POST')[0].body).toMatchObject({
+        queryParams: { QueryString: 'ada', MaximumEntitySuggestions: 5 }
+      });
+    });
+
+    it('returns an empty list when nobody matches', async () => {
+      sharePoint.on('POST', /clientpeoplepickersearchuser/i, { ClientPeoplePickerSearchUser: '[]' });
+      expect(await run('sp.user.resolve', { query: 'zz' })).toEqual({ ok: true, data: { people: [] } });
+    });
+  });
 });

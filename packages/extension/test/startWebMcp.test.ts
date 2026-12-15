@@ -6,12 +6,14 @@ import { createStandardTools } from '../src/tools';
 import { context } from './fakeSharePoint';
 
 const READ_TOOLS = [
+  'sp.list.getSchema',
   'sp.list.query',
   'sp.page.getCurrent',
   'sp.page.getMetadata',
   'sp.search.query',
   'sp.site.getInfo',
-  'sp.user.checkPermission'
+  'sp.user.checkPermission',
+  'sp.user.resolve'
 ];
 
 describe('startWebMcp', () => {

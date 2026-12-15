@@ -1,6 +1,13 @@
 import type { ToolDefinition } from 'spfx-webmcp';
 import { getSp, type SharePointContext } from '../sharepoint/client';
-import { formatValue, getWritableFields, readTextValue, resolveValues, toRequestBody } from '../sharepoint/fieldValues';
+import {
+  ensurePeople,
+  formatValue,
+  getWritableFields,
+  readTextValue,
+  resolveValues,
+  toRequestBody
+} from '../sharepoint/fieldValues';
 import { getPageItem, getPagesLibrary, resolvePagePath, toAbsoluteUrl } from '../sharepoint/page';
 import { COLUMN_VALUES_SCHEMA, defineTool, PAGE_PATH_SCHEMA } from './defineTool';
 
@@ -47,7 +54,7 @@ export function setPageMetadata(context: SharePointContext): ToolDefinition<Inpu
       const pagePath = await resolvePagePath(context, sp, input.pagePath);
       const values = resolveValues(await getWritableFields(getPagesLibrary(context, sp)), input.values);
       const { item } = await getPageItem(context, sp, pagePath);
-      await item.update(toRequestBody(values));
+      await item.update(toRequestBody(await ensurePeople(sp, values)));
 
       return {
         pagePath,

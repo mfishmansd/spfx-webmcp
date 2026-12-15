@@ -22,6 +22,7 @@ export interface SentRequest {
   /** Decoded, and relative to the web's `_api`. */
   readonly url: string;
   readonly body: unknown;
+  readonly ifMatch: string | undefined;
 }
 
 /** Answers the REST calls PnPjs makes, so the tests cover the real requests. */
@@ -34,7 +35,12 @@ export class FakeSharePoint {
       const absolute = decodeURIComponent(String(input));
       const method = init?.method ?? 'GET';
       const url = absolute.replace(`${WEB_URL}/_api/`, '');
-      this.requests.push({ method, url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+      this.requests.push({
+        method,
+        url,
+        body: init?.body ? JSON.parse(init.body as string) : undefined,
+        ifMatch: new Headers(init?.headers).get('IF-Match') ?? undefined
+      });
 
       const route = this._routes.find(
         (entry) =>
@@ -52,6 +58,12 @@ export class FakeSharePoint {
 
   public on(method: string, url: string | RegExp, body: unknown, status: number = 200): this {
     this._routes.push({ method, url, body, status });
+    return this;
+  }
+
+  /** Like `on`, but takes priority over every route added before it. */
+  public override(method: string, url: string | RegExp, body: unknown, status: number = 200): this {
+    this._routes.unshift({ method, url, body, status });
     return this;
   }
 

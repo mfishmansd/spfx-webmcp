@@ -1,6 +1,13 @@
 import { ToolError, type ToolDefinition } from 'spfx-webmcp';
 import { getSp, type SharePointContext } from '../sharepoint/client';
-import { assertRequiredValues, formatValue, getWritableFields, resolveValues, toRequestBody } from '../sharepoint/fieldValues';
+import {
+  assertRequiredValues,
+  ensurePeople,
+  formatValue,
+  getWritableFields,
+  resolveValues,
+  toRequestBody
+} from '../sharepoint/fieldValues';
 import { getList } from '../sharepoint/lists';
 import { COLUMN_VALUES_SCHEMA, defineTool } from './defineTool';
 
@@ -23,7 +30,7 @@ export function addListItem(context: SharePointContext): ToolDefinition<Input> {
     name: 'sp.list.addItem',
     title: 'Add list item',
     description:
-      'Adds one item to a SharePoint list in the current site. The user is asked to confirm. Does not upload files to libraries.',
+      'Adds one item to a SharePoint list in the current site. The user is asked to confirm. Does not upload files to libraries. Get column names and allowed values from sp.list.getSchema.',
     access: 'write',
     inputSchema: {
       type: 'object',
@@ -55,12 +62,14 @@ export function addListItem(context: SharePointContext): ToolDefinition<Input> {
       };
     },
     async execute(input) {
-      const list = getList(getSp(context), input.list);
+      const sp = getSp(context);
+      const list = getList(sp, input.list);
       const [info, fields] = await Promise.all([
         list.select('Title', 'DefaultDisplayFormUrl')<ListInfo>(),
         getWritableFields(list)
       ]);
-      const item = await list.items.add(toRequestBody(resolveValues(fields, input.values)));
+      const values = await ensurePeople(sp, resolveValues(fields, input.values));
+      const item = await list.items.add(toRequestBody(values));
       const url = new URL(info.DefaultDisplayFormUrl, context.pageContext.web.absoluteUrl);
       url.searchParams.set('ID', String(item.Id));
       return { id: item.Id as number, list: info.Title, url: url.href };

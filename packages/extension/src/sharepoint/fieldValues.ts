@@ -1,3 +1,4 @@
+import type { SPFI } from '@pnp/sp';
 import type { IList } from '@pnp/sp/lists';
 import { ToolError } from 'spfx-webmcp';
 
@@ -13,6 +14,8 @@ export interface Field {
   readonly MaxLength?: number;
   /** For DateTime columns: 0 is date only. */
   readonly DisplayFormat?: number;
+  /** For Lookup columns: the id of the list it looks up. */
+  readonly LookupList?: string;
 }
 
 const WRITABLE_TYPES: ReadonlySet<string> = new Set([
@@ -133,9 +136,14 @@ function convert(field: Field, value: unknown): unknown {
     case 'URL':
       return convertUrl(field, value);
     case 'User':
+      return checkPerson(field, value);
     case 'Lookup':
       return checkId(field, value);
     case 'UserMulti':
+      if (!Array.isArray(value)) {
+        throw invalid(field, 'needs a list of user ids or email addresses');
+      }
+      return value.map((person) => checkPerson(field, person));
     case 'LookupMulti':
       if (!Array.isArray(value)) {
         throw invalid(field, 'needs a list of numeric ids');
@@ -161,6 +169,53 @@ function checkId(field: Field, value: unknown): number {
     throw invalid(field, 'needs a numeric id');
   }
   return value;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CLAIMS_PATTERN = /^i:0#\.f\|membership\|[^\s@]+@[^\s@]+$/i;
+
+/** A person is a site user id, or an email or login that `ensurePeople` turns into one after confirmation. */
+function checkPerson(field: Field, value: unknown): number | string {
+  if (typeof value === 'string' && (EMAIL_PATTERN.test(value) || CLAIMS_PATTERN.test(value))) {
+    return value;
+  }
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  throw invalid(field, 'needs a user id or an email address. sp.user.resolve finds both');
+}
+
+/**
+ * Replaces email addresses in people columns with site user ids. SharePoint adds a person to the site's user list
+ * the first time they are used, as its own people picker does, so call this only after the user has confirmed.
+ */
+export async function ensurePeople(sp: SPFI, values: readonly ResolvedValue[]): Promise<ResolvedValue[]> {
+  const ids = new Map<string, Promise<number>>();
+  const toId = (person: unknown): unknown => {
+    if (typeof person !== 'string') {
+      return person;
+    }
+    let id = ids.get(person.toLowerCase());
+    if (!id) {
+      id = sp.web.ensureUser(person).then(
+        (user: { Id: number }) => user.Id,
+        () => {
+          throw new ToolError('NOT_FOUND', `SharePoint could not find a person with the address "${person}".`);
+        }
+      );
+      ids.set(person.toLowerCase(), id);
+    }
+    return id;
+  };
+
+  return Promise.all(
+    values.map(async ({ field, value }) => {
+      if (!field.TypeAsString.startsWith('User') || value === null) {
+        return { field, value };
+      }
+      return { field, value: Array.isArray(value) ? await Promise.all(value.map(toId)) : await toId(value) };
+    })
+  );
 }
 
 function convertDate(field: Field, value: unknown): string {
