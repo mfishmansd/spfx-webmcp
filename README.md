@@ -1,5 +1,7 @@
 # spfx-webmcp
 
+[![CI](https://github.com/mfishmansd/spfx-webmcp/actions/workflows/ci.yml/badge.svg)](https://github.com/mfishmansd/spfx-webmcp/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/spfx-webmcp)](https://www.npmjs.com/package/spfx-webmcp)
+
 Expose SharePoint to browser AI agents as [WebMCP](https://github.com/webmachinelearning/webmcp) tools.
 
 WebMCP is a proposed browser API that lets a page offer functions to an AI agent, each with a description and a JSON Schema. This project brings it to SharePoint Framework (SPFx):
@@ -36,7 +38,7 @@ As of December 2026. Sources and evidence are in [docs/research.md](docs/researc
 | Opera AI, Opera Neon | Yes |
 | Brave Leo | Expected in the stable release on January 5, 2027 |
 | **Claude in Chrome** | **Only when asked.** It does not find WebMCP tools by itself ([open request](https://github.com/anthropics/claude-code/issues/76809)). See [Use it with Claude in Chrome](#use-it-with-claude-in-chrome) |
-| **Copilot in Edge** | **Not yet** |
+| **Copilot in Edge** | **Not yet.** Edge supports WebMCP behind a flag or origin trial, but Copilot does not use the tools, and Microsoft has no public way to test it ([report](https://github.com/MicrosoftEdge/webmcp-labs/issues/17)) |
 | Gemini in Chrome | Expected in early 2027 |
 
 Chrome and Edge also need WebMCP switched on, in one of these ways:
@@ -80,8 +82,6 @@ These settings apply to every site. Adding the extension to a single site with o
 `enabledTools` covers the standard tools only. Tools from other solutions are controlled by deploying or removing those solutions.
 
 ## Add tools from your own solution
-
-> The package is not on npm yet. Until it is, run `npm pack -w spfx-webmcp` here and install the resulting file.
 
 ```bash
 npm install spfx-webmcp
@@ -181,6 +181,16 @@ npm run build
 npm test
 ```
 
+`npm run build` builds the library, the extension and all four samples. To build only what you need, build the library first, then one package:
+
+```bash
+npm run build -w spfx-webmcp
+npm run build -w @spfx-webmcp/extension          # the extension
+npm run build -w @spfx-webmcp/sample-chart-explorer   # a sample
+```
+
+The samples are `@spfx-webmcp/sample-chart-explorer`, `sample-help-desk`, `sample-tool-inspector` and `sample-custom-tools`.
+
 | Package | Output |
 |---|---|
 | [packages/core](packages/core) | The `spfx-webmcp` library |
@@ -190,7 +200,7 @@ npm test
 | [samples/help-desk](samples/help-desk) | `samples/help-desk/sharepoint/solution/spfx-webmcp-help-desk.sppkg` |
 | [samples/chart-explorer](samples/chart-explorer) | `samples/chart-explorer/sharepoint/solution/spfx-webmcp-chart-explorer.sppkg` |
 
-See [docs/architecture.md](docs/architecture.md) for how the parts fit together.
+See [docs/architecture.md](docs/architecture.md) for how the parts fit together, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 ## Credits
 

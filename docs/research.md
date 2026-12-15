@@ -95,7 +95,7 @@ From [secure tools](https://developer.chrome.com/docs/ai/webmcp/secure-tools) an
 | Opera AI, Opera Neon | Supported | [source] |
 | Brave Leo | Expected in stable on 2027-01-05 | [source] |
 | **Claude in Chrome** | **No discovery.** Can call tools via page JavaScript when told to | [reported]; open request [#76809](https://github.com/anthropics/claude-code/issues/76809) |
-| **Copilot in Edge** | **Does not use WebMCP tools yet** | [reported] |
+| **Copilot in Edge** | **Does not use WebMCP tools yet.** A webmcp-labs maintainer said in October 2026 there is no public way to test it; an open report says the Copilot drawer in Edge Canary ignores page tools even with flags on | [reported]; [webmcp-labs #17](https://github.com/MicrosoftEdge/webmcp-labs/issues/17) |
 | Gemini in Chrome | Expected early 2027 | [reported] |
 | Playwright MCP, Chrome DevTools MCP | Supported when Chrome starts with WebMCP enabled | [reported] |
 | Firefox, Safari | Standards positions only | [source] |
@@ -124,7 +124,7 @@ The polyfill lets pages register and call tools. It does **not** connect them to
 
 ## 3. Prior art
 
-Searched on 2026-12-12: GitHub repositories and code, npm, the PnP and SharePoint GitHub organizations, and the web. No SPFx library, shared registry or tenant-deployable WebMCP package was found. The npm name `spfx-webmcp` is unclaimed. Private or unindexed work would not appear.
+Searched on 2026-12-12: GitHub repositories and code, npm, the PnP and SharePoint GitHub organizations, and the web. No SPFx library, shared registry or tenant-deployable WebMCP package was found. The npm name `spfx-webmcp` was unclaimed; this project published it on 2026-12-14. Private or unindexed work would not appear.
 
 ### SPWebMCP (Mohamad Hijazi)
 
