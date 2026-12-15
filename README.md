@@ -4,6 +4,10 @@
 
 Expose SharePoint to browser AI agents as [WebMCP](https://github.com/webmachinelearning/webmcp) tools.
 
+![Claude in Chrome answers "why is this one so low?" about a selected point on a SharePoint chart, then pins its explanation to the chart](docs/images/chart-explorer-demo.gif)
+
+*The [chart explorer demo](samples/chart-explorer): select a point, ask an agent about "this one", and it breaks the data down and pins its answer to the chart.*
+
 WebMCP is a proposed browser API that lets a page offer functions to an AI agent, each with a description and a JSON Schema. This project brings it to SharePoint Framework (SPFx):
 
 - **An extension** that administrators deploy tenant-wide, with nine ready-made SharePoint tools.
