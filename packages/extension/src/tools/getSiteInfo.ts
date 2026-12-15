@@ -36,7 +36,7 @@ export function getSiteInfo(context: SharePointContext): ToolDefinition<Record<s
     access: 'read',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async execute() {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const [web, site, lists] = await Promise.all([
         sp.web.select('Title', 'Description', 'Url', 'Created', 'Language')<WebInfo>(),
         sp.site.select('GroupId', 'IsHubSite')<SiteInfo>(),

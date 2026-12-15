@@ -1,6 +1,5 @@
-import { SPQueryable } from '@pnp/sp';
 import type { ToolDefinition } from 'spfx-webmcp';
-import { getSp, type SharePointContext } from '../sharepoint/client';
+import { getSp, loadPnp, type SharePointContext } from '../sharepoint/client';
 import { findCurrentPagePath, getPageItem, toAbsoluteUrl } from '../sharepoint/page';
 import { canvasToText } from '../sharepoint/text';
 import { defineTool } from './defineTool';
@@ -39,7 +38,8 @@ export function getCurrentPage(context: SharePointContext): ToolDefinition<Input
       additionalProperties: false
     },
     async execute({ offset = 0, maxChars = DEFAULT_PAGE_TEXT_LENGTH }) {
-      const sp = getSp(context);
+      const { SPQueryable } = await loadPnp();
+      const sp = await getSp(context);
       const { web, list } = context.pageContext;
       const site = { title: web.title, url: web.absoluteUrl };
       const pagePath = await findCurrentPagePath(context, sp);

@@ -16,7 +16,7 @@ WebMCP is a proposed browser API that lets a page offer functions to an AI agent
 - **A library** that lets any SPFx web part or extension add its own tools to the same registry.
 - **An inspector web part** for developers to see and run every tool on a page.
 
-> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. The first twelve tools have run on one live development tenant; `sp.news.list` has unit tests only so far. Adding a person who has not used the site yet, by email address, is covered by unit tests only. Claude in Chrome has used the [chart explorer demo](samples/chart-explorer) on that tenant in a normal conversation. It has not been used in production, so start in a development tenant.
+> **Status: early.** WebMCP is a draft that changes often. The toolkit passes its unit tests, and the built extension has been checked in Chrome 158 and Edge 159. All thirteen tools have run on one live development tenant, `sp.news.list` only on a site without news. Adding a person who has not used the site yet, by email address, is covered by unit tests only. Claude in Chrome has used the [chart explorer demo](samples/chart-explorer) on that tenant in a normal conversation. It has not been used in production, so start in a development tenant.
 
 ## Tools
 

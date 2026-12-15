@@ -39,7 +39,28 @@ describe('write tools', () => {
         { label: 'Page', value: PAGE_PATH },
         { label: 'Title', value: 'Old title → New title' }
       ]);
-      expect(sharePoint.sent('POST')).toMatchObject([{ body: { Title: 'New title' } }]);
+      expect(sharePoint.sent('POST')).toMatchObject([{ body: { Title: 'New title' }, ifMatch: '"3"' }]);
+    });
+
+    it('reports a conflict when someone else changed the page while the dialog was open', async () => {
+      confirm.mockImplementation(async () => {
+        // The page is now at version 4, so only a request for the confirmed version 3 is refused.
+        sharePoint
+          .override('GET', /getFileByServerRelativePath\(.*\)\/ListItemAllFields/i, { 'odata.etag': '"4"', Id: 7 })
+          .override('POST', /items\(7\)$/i, {}, 412);
+        return true;
+      });
+      expect(await run('sp.page.setMetadata', { values: { Title: 'New title' } })).toMatchObject({
+        error: { code: 'CONFLICT' }
+      });
+      expect(sharePoint.sent('POST')).toMatchObject([{ ifMatch: '"3"' }]);
+    });
+
+    it('does not accept a page version from the agent', async () => {
+      expect(await run('sp.page.setMetadata', { values: { Title: 'New' }, etag: '*' })).toMatchObject({
+        error: { code: 'INVALID_INPUT' }
+      });
+      expect(confirm).not.toHaveBeenCalled();
     });
 
     it('changes the confirmed page even if the user navigates while the dialog is open', async () => {

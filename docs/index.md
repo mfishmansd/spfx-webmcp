@@ -32,4 +32,4 @@ It is a draft from a W3C Community Group, not a W3C Standard, and it still chang
 
 ## Is it ready for production?
 
-Not yet. The unit tests pass and the built extension has been checked in Chrome 158 and Edge 159. Twelve of the thirteen tools have run on one live development tenant; `sp.news.list` has unit tests only so far. It has not been used in production, so start in a development tenant.
+Not yet. The unit tests pass and the built extension has been checked in Chrome 158 and Edge 159. All thirteen tools have run on one live development tenant, `sp.news.list` only on a site without news. It has not been used in production, so start in a development tenant.

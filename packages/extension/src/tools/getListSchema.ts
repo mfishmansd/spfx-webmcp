@@ -72,7 +72,7 @@ export function getListSchema(context: SharePointContext): ToolDefinition<Input>
       additionalProperties: false
     },
     async execute(input) {
-      const list = getList(getSp(context), input.list);
+      const list = getList(await getSp(context), input.list);
       const [info, fields] = await Promise.all([
         list.select('Id', 'Title', 'BaseType', 'ItemCount')<ListInfo>(),
         getWritableFields(list)

@@ -94,7 +94,7 @@ export function createPageFromTemplate(context: SharePointContext): ToolDefiniti
       additionalProperties: false
     },
     async prepare(input) {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const template = await findTemplate(context, sp, input.template);
       const fileName = toFileName(input);
       const pagePath = `${getWebPath(context)}/SitePages/${fileName}`;
@@ -110,7 +110,7 @@ export function createPageFromTemplate(context: SharePointContext): ToolDefiniti
       };
     },
     async execute(input) {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const template = await findTemplate(context, sp, input.template);
       const fileName = toFileName(input);
       await assertAvailable(sp, `${getWebPath(context)}/SitePages/${fileName}`);

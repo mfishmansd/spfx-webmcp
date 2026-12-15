@@ -79,6 +79,7 @@ export class FakeSharePoint {
   /** The current page's list item, with optional column values. */
   public withPage(values: Record<string, string> = {}): this {
     return this.on('GET', /getFileByServerRelativePath\(.*\)\/ListItemAllFields/i, {
+      'odata.etag': '"3"',
       Id: 7
     }).on('GET', /getList\('\/sites\/hr\/SitePages'\)\/items\(7\)\/FieldValuesAsText/i, values);
   }

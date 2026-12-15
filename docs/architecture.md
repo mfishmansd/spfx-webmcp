@@ -61,4 +61,4 @@ SharePoint often changes pages without reloading the document, so the registry a
 | `packages/extension/src/sharepoint` | Shared SharePoint helpers: pages, column values, error mapping |
 | `packages/extension/src/startWebMcp.ts` | Applies the administrator's settings |
 
-The extension loads the dialog and the polyfill only when they are needed, because its main file loads on every page.
+The extension loads PnPjs, the dialog and the polyfill only when they are needed, because its main file loads on every page.

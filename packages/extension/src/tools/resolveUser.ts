@@ -1,6 +1,5 @@
-import { PrincipalSource, PrincipalType } from '@pnp/sp';
 import type { ToolDefinition } from 'spfx-webmcp';
-import { getSp, type SharePointContext } from '../sharepoint/client';
+import { getSp, loadPnp, type SharePointContext } from '../sharepoint/client';
 import { isNotFound } from '../sharepoint/errors';
 import { defineTool } from './defineTool';
 
@@ -28,7 +27,8 @@ export function resolveUser(context: SharePointContext): ToolDefinition<Input> {
       additionalProperties: false
     },
     async execute({ query, top = DEFAULT_TOP }) {
-      const sp = getSp(context);
+      const { PrincipalSource, PrincipalType } = await loadPnp();
+      const sp = await getSp(context);
       const entities = await sp.profiles.clientPeoplePickerSearchUser({
         QueryString: query,
         MaximumEntitySuggestions: top,

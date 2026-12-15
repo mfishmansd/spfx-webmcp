@@ -16,6 +16,8 @@ npm run build
 npm test
 ```
 
+`npm run test:browser` checks the library against WebMCP in your installed Chrome. Build the library first. CI also runs it every week, to catch changes in Chrome.
+
 To try a change on SharePoint, upload the built `.sppkg` to the app catalog of a **development tenant**. See [Build](README.md#build) for where each package ends up.
 
 ## Pull requests
@@ -29,6 +31,7 @@ To try a change on SharePoint, upload the built `.sppkg` to the app catalog of a
 - Put it in `packages/extension/src/tools/`, wrap it in `defineTool` so SharePoint errors are translated, add it to `index.ts`, and use a name in the `sp.` namespace.
 - Give it a strict `inputSchema` with `additionalProperties: false` and a description an agent can act on.
 - Write tools set `access: 'write'`, are off by default, and need a `prepare` step that describes the exact change for the confirmation dialog.
+- Import only types from PnPjs. Anything needed at run time goes in `src/sharepoint/pnp.ts`, which loads when a tool first runs.
 - Throw `ToolError` with a clear message for problems the agent should know about. Never return raw SharePoint responses or exceptions.
 
 ## Releasing the library

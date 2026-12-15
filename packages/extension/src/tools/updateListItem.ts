@@ -43,7 +43,7 @@ export function updateListItem(context: SharePointContext): ToolDefinition<Input
       additionalProperties: false
     },
     async prepare(input) {
-      const list = getList(getSp(context), input.list);
+      const list = getList(await getSp(context), input.list);
       const [info, fields] = await Promise.all([list.select('Id', 'Title')<ListInfo>(), getWritableFields(list)]);
       const values = resolveValues(fields, input.values);
       const item = list.items.getById(input.itemId);
@@ -74,7 +74,7 @@ export function updateListItem(context: SharePointContext): ToolDefinition<Input
       };
     },
     async execute(input) {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const list = getList(sp, input.list);
       const [info, fields] = await Promise.all([
         list.select('Title', 'DefaultDisplayFormUrl')<ListInfo>(),

@@ -71,9 +71,15 @@ export async function getPageItem(
   context: SharePointContext,
   sp: SPFI,
   pagePath: string
-): Promise<{ readonly id: number; readonly item: IItem }> {
-  const { Id } = await sp.web.getFileByServerRelativePath(pagePath).listItemAllFields.select('Id')<{ Id: number }>();
-  return { id: Id, item: getPagesLibrary(context, sp).items.getById(Id) };
+): Promise<{ readonly id: number; readonly item: IItem; readonly etag: string | undefined }> {
+  const entity = await sp.web
+    .getFileByServerRelativePath(pagePath)
+    .listItemAllFields.select('Id')<{ readonly Id: number; readonly 'odata.etag'?: string }>();
+  return {
+    id: entity.Id,
+    item: getPagesLibrary(context, sp).items.getById(entity.Id),
+    etag: entity['odata.etag']
+  };
 }
 
 /** Unlike PnPjs's `exists()`, this does not treat a failed request as a missing file. */

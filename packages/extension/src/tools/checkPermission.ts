@@ -1,20 +1,20 @@
-import { PermissionKind } from '@pnp/sp/security';
+import type { PermissionKind } from '@pnp/sp/security';
 import { ToolError, type ToolDefinition } from 'spfx-webmcp';
-import { getSp, type SharePointContext } from '../sharepoint/client';
+import { getSp, loadPnp, type SharePointContext } from '../sharepoint/client';
 import { getList } from '../sharepoint/lists';
 import { getPageItem, resolvePagePath } from '../sharepoint/page';
 import { defineTool, PAGE_PATH_SCHEMA } from './defineTool';
 
 const PERMISSIONS = {
-  view: PermissionKind.ViewListItems,
-  add: PermissionKind.AddListItems,
-  edit: PermissionKind.EditListItems,
-  delete: PermissionKind.DeleteListItems,
-  approve: PermissionKind.ApproveItems,
-  manageLists: PermissionKind.ManageLists,
-  managePermissions: PermissionKind.ManagePermissions,
-  manageSite: PermissionKind.ManageWeb
-} as const;
+  view: 'ViewListItems',
+  add: 'AddListItems',
+  edit: 'EditListItems',
+  delete: 'DeleteListItems',
+  approve: 'ApproveItems',
+  manageLists: 'ManageLists',
+  managePermissions: 'ManagePermissions',
+  manageSite: 'ManageWeb'
+} as const satisfies Record<string, keyof typeof PermissionKind>;
 
 interface Input {
   readonly permission: keyof typeof PERMISSIONS;
@@ -45,8 +45,9 @@ export function checkPermission(context: SharePointContext): ToolDefinition<Inpu
       additionalProperties: false
     },
     async execute({ permission, target, list, itemId, pagePath }) {
-      const kind = PERMISSIONS[permission];
-      const sp = getSp(context);
+      const { PermissionKind } = await loadPnp();
+      const kind = PermissionKind[PERMISSIONS[permission]];
+      const sp = await getSp(context);
       const answer = (allowed: boolean): object => ({ permission, target, allowed });
 
       switch (target) {

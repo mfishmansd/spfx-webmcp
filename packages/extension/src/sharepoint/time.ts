@@ -1,5 +1,4 @@
 import type { SPFI } from '@pnp/sp';
-import '@pnp/sp/batching';
 
 export interface SiteTimes {
   /** The site's time zone, e.g. "(UTC-08:00) Pacific Time (US and Canada)". */

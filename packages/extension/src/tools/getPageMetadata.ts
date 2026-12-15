@@ -37,7 +37,7 @@ export function getPageMetadata(context: SharePointContext): ToolDefinition<Inpu
       additionalProperties: false
     },
     async execute({ pagePath: requested }) {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const pagePath = await resolvePagePath(context, sp, requested);
       const { item } = await getPageItem(context, sp, pagePath);
       const [details, file, values, fields] = await Promise.all([

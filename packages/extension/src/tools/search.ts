@@ -75,7 +75,7 @@ export function search(context: SharePointContext): ToolDefinition<Input> {
       }
       // The trailing slash keeps /sites/hr from also matching /sites/hr-archive.
       const siteUrl = context.pageContext.web.absoluteUrl.replace(/\/$/, '');
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const results = await sp.search({
         Querytext: scope === 'site' ? `(${query}) path:"${siteUrl}/"` : query,
         RowLimit: top,

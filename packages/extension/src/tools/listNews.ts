@@ -55,7 +55,7 @@ export function listNews(context: SharePointContext): ToolDefinition<Input> {
       additionalProperties: false
     },
     async execute({ scope = 'site', top = DEFAULT_TOP }) {
-      const sp = getSp(context);
+      const sp = await getSp(context);
       const posts = scope === 'site' ? await getSiteNews(context, sp, top) : await getHubNews(sp, top);
       if (posts.length === 0) {
         return { scope, posts };

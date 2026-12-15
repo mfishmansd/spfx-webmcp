@@ -57,7 +57,7 @@ export function queryList(context: SharePointContext): ToolDefinition<Input> {
       const expanded = Array.from(new Set(selected.filter((f) => f.includes('/')).map((f) => f.split('/')[0])));
       const filters = [afterId !== undefined ? `Id gt ${afterId}` : '', filter ? `(${filter})` : ''].filter(Boolean);
 
-      const sp = getSp(context);
+      const sp = await getSp(context);
       let query = getList(sp, list)
         .items.select(...selected)
         .orderBy(orderBy ?? 'Id', !descending)
