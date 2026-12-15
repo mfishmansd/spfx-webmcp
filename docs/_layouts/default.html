@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% seo %}
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+  <header>
+    <nav aria-label="Main">
+      <a class="brand" href="{{ '/' | relative_url }}">spfx-webmcp</a>
+      <a href="{{ '/use-webmcp-in-sharepoint/' | relative_url }}">Set up</a>
+      <a href="{{ '/browser-support/' | relative_url }}">Browser support</a>
+      <a href="{{ '/add-webmcp-tools-to-spfx/' | relative_url }}">Build tools</a>
+      <a href="{{ '/security/' | relative_url }}">Security</a>
+      <a href="https://github.com/mfishmansd/spfx-webmcp">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    {{ content }}
+    {% if page.last_modified_at %}<p class="updated">Last updated <time datetime="{{ page.last_modified_at | date: '%Y-%m-%d' }}">{{ page.last_modified_at | date: "%B %-d, %Y" }}</time></p>{% endif %}
+  </main>
+  <footer>
+    <p><a href="https://github.com/mfishmansd/spfx-webmcp">Source on GitHub</a> · <a href="https://www.npmjs.com/package/spfx-webmcp">npm package</a> · MIT license</p>
+  </footer>
+</body>
+</html>

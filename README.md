@@ -4,6 +4,8 @@
 
 Expose SharePoint to browser AI agents as [WebMCP](https://github.com/webmachinelearning/webmcp) tools.
 
+**Guides:** [mfishmansd.github.io/spfx-webmcp](https://mfishmansd.github.io/spfx-webmcp/)
+
 ![Claude in Chrome answers "why is this one so low?" about a selected point on a SharePoint chart, then pins its explanation to the chart](docs/images/chart-explorer-demo.gif)
 
 *The [chart explorer demo](samples/chart-explorer): select a point, ask an agent about "this one", and it breaks the data down and pins its answer to the chart.*

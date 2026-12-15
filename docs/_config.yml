@@ -1,0 +1,27 @@
+# GitHub Pages site, published from this folder.
+title: spfx-webmcp
+description: Open-source SharePoint Framework (SPFx) library and tenant-wide extension that gives browser AI agents permission-aware SharePoint tools through WebMCP.
+url: https://mfishmansd.github.io
+baseurl: /spfx-webmcp
+lang: en
+permalink: pretty
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+# Search Console and Bing verification codes go here:
+# webmaster_verifications:
+#   google: CODE
+#   bing: CODE
+
+# Project documents that are read on GitHub, not on the site.
+exclude:
+  - architecture.md
+  - research.md
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
