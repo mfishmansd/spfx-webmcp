@@ -3,7 +3,7 @@
   "solution": {
     "name": "spfx-webmcp",
     "id": "b2ed2c18-9c0a-4f3d-8a3b-de89b1944536",
-    "version": "0.2.0.0",
+    "version": "0.2.1.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -29,7 +29,7 @@
         "title": "SharePoint tools for AI agents (WebMCP)",
         "description": "Offers SharePoint to browser AI agents as WebMCP tools.",
         "id": "65e4ee69-4301-468e-9379-aa2360009221",
-        "version": "0.2.0.0",
+        "version": "0.2.1.0",
         "assets": {
           "elementManifests": [
             "elements.xml",

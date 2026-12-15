@@ -5,9 +5,9 @@ The library and the extension have their own version numbers, because they chang
 - **`spfx-webmcp`** is the npm library that solutions use to register tools.
 - **The extension** is the SharePoint package administrators deploy (`spfx-webmcp.sppkg`). Its version is in the app catalog.
 
-## Unreleased
+## Extension 0.2.1 (2026-12-14)
 
-### Extension
+The library stays at 0.1.1.
 
 - Fixed: `sp.page.setMetadata` could overwrite a change someone else made to the page while the dialog was open. Such changes are now refused, as `sp.list.updateItem` already did.
 - Less code on every page: about 21 KB compressed instead of 49 KB. The SharePoint client loads when a tool first runs.
