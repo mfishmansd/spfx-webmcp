@@ -1,7 +1,7 @@
 ---
 title: How to add WebMCP tools to an SPFx web part
 description: Register a WebMCP tool from a SharePoint Framework web part with the spfx-webmcp npm library, with TypeScript code for input validation, errors, cleanup and write confirmation.
-last_modified_at: 2026-12-14
+last_modified_at: 2026-12-26
 ---
 
 # How to add WebMCP tools to an SPFx web part
@@ -63,7 +63,7 @@ You can, but these parts are then yours to handle:
 - **Errors.** Browsers reduce a thrown error to "Tool execution failed." The registry returns `{ ok: false, error: { code, message } }`, so the agent can correct itself.
 - **Name conflicts.** Two solutions on a page cannot use the same tool name. The registry tracks who owns each one.
 - **Cleanup.** SharePoint changes pages without reloading, so a tool can outlive its web part unless it is removed.
-- **API changes.** WebMCP is a draft. For example, `navigator.modelContext` was removed in Chrome 152. The library keeps all browser calls in one file.
+- **API changes.** WebMCP is a draft. For example, `navigator.modelContext` was removed in Chrome 152, and in December 2026 the specification moved registration to `window.toolManager`. The library keeps all browser calls in one file and uses whichever API the browser has.
 
 ## How do I ask the user before a write?
 

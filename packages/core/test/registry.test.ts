@@ -1,5 +1,5 @@
 import { activateOnInteraction, createToolRegistry, ToolError, ToolRegistrationError, type ToolDefinition, type ToolRegistry } from '../src';
-import { FakeModelContext, flush } from './fakeModelContext';
+import { FakeModelContext, FakeToolManager, flush } from './fakeModelContext';
 
 const readTool = (overrides: Partial<ToolDefinition<{ text?: string }>> = {}): ToolDefinition<{ text?: string }> => ({
   name: 'test.echo',
@@ -25,6 +25,7 @@ describe('tool registry', () => {
 
   afterEach(() => {
     FakeModelContext.uninstall();
+    FakeToolManager.uninstall();
     consoleError.mockRestore();
   });
 
@@ -326,6 +327,53 @@ describe('tool registry', () => {
       expect(registry.connectBrowser()).toBe(true);
       await flush();
       expect(registry.list()).toMatchObject([{ browserStatus: 'registered' }]);
+    });
+
+    it('registers with window.toolManager when the browser has it', async () => {
+      const context = new FakeModelContext().install();
+      const manager = new FakeToolManager().install();
+      const handle = registry.register(readTool(), { owner: 'a' });
+      registry.register(readTool({ name: 'test.write', access: 'write', untrustedContent: false }), { owner: 'a' });
+      await flush();
+
+      expect(registry.list().map((tool) => tool.browserStatus)).toEqual(['registered', 'registered']);
+      expect(context.tools.size).toBe(0);
+
+      const echo = manager.tools.get('test.echo')!;
+      expect(echo.naturalLanguageProperties).toMatchObject({
+        description: readTool().description,
+        inputSchema: readTool().inputSchema,
+        outputSchema: { type: 'object', required: ['ok'] },
+        annotations: { effectHint: 'none', outputTrustHint: 'untrusted', audienceHint: 'user' }
+      });
+      expect(manager.tools.get('test.write')!.naturalLanguageProperties.annotations).toEqual({
+        effectHint: 'consequential',
+        outputTrustHint: 'trusted',
+        audienceHint: 'user'
+      });
+      expect(await echo.execute({ text: 'hi' })).toEqual({ ok: true, data: { text: 'hi' } });
+
+      handle.unregister();
+      expect(Array.from(manager.tools.keys())).toEqual(['test.write']);
+    });
+
+    it('works with window.toolManager alone', async () => {
+      const manager = new FakeToolManager().install();
+      registry.register(readTool(), { owner: 'a' });
+      expect(registry.connectBrowser()).toBe(true);
+      await flush();
+      expect(registry.list()).toMatchObject([{ browserStatus: 'registered' }]);
+      expect(manager.tools.has('test.echo')).toBe(true);
+    });
+
+    it('falls back to document.modelContext when window.toolManager refuses the tool', async () => {
+      const context = new FakeModelContext().install();
+      const manager = new FakeToolManager().install();
+      jest.spyOn(manager, 'registerTool').mockRejectedValue(new TypeError('Unknown shape'));
+      registry.register(readTool(), { owner: 'a' });
+      await flush();
+      expect(registry.list()).toMatchObject([{ browserStatus: 'registered' }]);
+      expect(context.tools.has('test.echo')).toBe(true);
     });
   });
 });

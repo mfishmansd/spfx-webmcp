@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
   agent["Browser AI agent"]
-  api["document.modelContext<br/>(native or polyfill)"]
+  api["window.toolManager or<br/>document.modelContext<br/>(native or polyfill)"]
 
   subgraph page["SharePoint page"]
     registry["Shared tool registry<br/>validate, confirm, run, wrap result"]

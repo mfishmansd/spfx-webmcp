@@ -5,22 +5,67 @@ import type { BrowserStatus, ToolInputSchema } from './types';
  * https://webmachinelearning.github.io/webmcp/
  */
 
-interface ModelContextTool {
-  name: string;
-  title?: string;
-  description: string;
-  inputSchema: object;
-  execute(input: unknown, options?: { signal?: AbortSignal }): Promise<unknown>;
-  annotations: {
-    readOnlyHint: boolean;
-    consequentialHint: boolean;
-    untrustedContentHint: boolean;
-  };
+type Execute = (input: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>;
+
+/** `window.toolManager`, the API in the specification since December 2026. */
+interface ToolManager {
+  registerTool(
+    tool: {
+      name: string;
+      naturalLanguageProperties: {
+        title?: string;
+        description: string;
+        inputSchema: object;
+        outputSchema: object;
+        annotations: {
+          effectHint: 'none' | 'consequential';
+          outputTrustHint: 'trusted' | 'untrusted';
+          audienceHint: 'user';
+        };
+      };
+      execute: Execute;
+    },
+    options: { signal: AbortSignal }
+  ): Promise<void>;
 }
 
+/** `document.modelContext`, the API in Chrome 158 and Edge 159. */
 interface ModelContext {
-  registerTool(tool: ModelContextTool, options: { signal: AbortSignal }): Promise<void>;
+  registerTool(
+    tool: {
+      name: string;
+      title?: string;
+      description: string;
+      inputSchema: object;
+      execute: Execute;
+      annotations: {
+        readOnlyHint: boolean;
+        consequentialHint: boolean;
+        untrustedContentHint: boolean;
+      };
+    },
+    options: { signal: AbortSignal }
+  ): Promise<void>;
 }
+
+/** Every call resolves to a `ToolResult`. What `data` holds is up to the tool. */
+const OUTPUT_SCHEMA = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean' },
+    data: {},
+    error: {
+      type: 'object',
+      properties: {
+        code: { type: 'string' },
+        message: { type: 'string' },
+        correlationId: { type: 'string' }
+      },
+      required: ['code', 'message']
+    }
+  },
+  required: ['ok']
+};
 
 export interface BrowserTool {
   readonly name: string;
@@ -34,6 +79,14 @@ export interface BrowserTool {
 type Invoke = (name: string, input: unknown, signal: AbortSignal | undefined) => Promise<unknown>;
 type StatusListener = (name: string, status: BrowserStatus) => void;
 
+function getToolManager(): ToolManager | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  const manager = (window as Window & { toolManager?: ToolManager }).toolManager;
+  return typeof manager?.registerTool === 'function' ? manager : undefined;
+}
+
 function getModelContext(): ModelContext | undefined {
   if (typeof document === 'undefined') {
     return undefined;
@@ -43,7 +96,7 @@ function getModelContext(): ModelContext | undefined {
 }
 
 export function isWebMcpAvailable(): boolean {
-  return getModelContext() !== undefined;
+  return getToolManager() !== undefined || getModelContext() !== undefined;
 }
 
 /** Keeps the browser's tool list in step with the registry. */
@@ -58,8 +111,7 @@ export class BrowserMirror {
   public add(tool: BrowserTool): void {
     this.remove(tool.name);
 
-    const context = getModelContext();
-    if (!context) {
+    if (!isWebMcpAvailable()) {
       this._onStatus(tool.name, 'unavailable');
       return;
     }
@@ -68,7 +120,7 @@ export class BrowserMirror {
     this._controllers.set(tool.name, controller);
     this._onStatus(tool.name, 'pending');
 
-    this._register(context, tool, controller.signal).then(
+    this._register(tool, controller.signal).then(
       () => this._settle(tool.name, controller, 'registered'),
       () => this._settle(tool.name, controller, 'failed')
     );
@@ -81,14 +133,48 @@ export class BrowserMirror {
   }
 
   // Async so that a synchronous throw from an older implementation becomes a rejection.
-  private async _register(context: ModelContext, tool: BrowserTool, signal: AbortSignal): Promise<void> {
-    await context.registerTool(
+  private async _register(tool: BrowserTool, signal: AbortSignal): Promise<void> {
+    const execute: Execute = (input, options) => this._invoke(tool.name, input, options?.signal);
+    const title = tool.title ? { title: tool.title } : {};
+    const manager = getToolManager();
+    const context = getModelContext();
+
+    if (manager) {
+      try {
+        await manager.registerTool(
+          {
+            name: tool.name,
+            naturalLanguageProperties: {
+              ...title,
+              description: tool.description,
+              inputSchema: tool.inputSchema,
+              outputSchema: OUTPUT_SCHEMA,
+              annotations: {
+                effectHint: tool.readOnly ? 'none' : 'consequential',
+                outputTrustHint: tool.untrustedContent ? 'untrusted' : 'trusted',
+                audienceHint: 'user'
+              }
+            },
+            execute
+          },
+          { signal }
+        );
+        return;
+      } catch (error) {
+        // A browser part-way through the change may have `toolManager` in an earlier shape.
+        if (!context || signal.aborted) {
+          throw error;
+        }
+      }
+    }
+
+    await context!.registerTool(
       {
         name: tool.name,
-        ...(tool.title ? { title: tool.title } : {}),
+        ...title,
         description: tool.description,
         inputSchema: tool.inputSchema,
-        execute: (input, options) => this._invoke(tool.name, input, options?.signal),
+        execute,
         annotations: {
           readOnlyHint: tool.readOnly,
           consequentialHint: !tool.readOnly,

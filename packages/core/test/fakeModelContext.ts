@@ -26,4 +26,40 @@ export class FakeModelContext {
   }
 }
 
+interface ManagedTool {
+  name: string;
+  naturalLanguageProperties: {
+    description: string;
+    inputSchema: object;
+    outputSchema: object;
+    annotations: Record<string, string>;
+  };
+  execute(input: unknown, options?: { signal?: AbortSignal }): Promise<unknown>;
+}
+
+/** Follows the specification of 2026-12-24. No browser had it when this was written. */
+export class FakeToolManager {
+  public readonly tools = new Map<string, ManagedTool>();
+
+  public async registerTool(tool: ManagedTool, options: { signal: AbortSignal }): Promise<void> {
+    if (this.tools.has(tool.name)) {
+      throw new DOMException('Duplicate tool name', 'InvalidStateError');
+    }
+    if (typeof tool.naturalLanguageProperties.outputSchema !== 'object') {
+      throw new TypeError('outputSchema is required');
+    }
+    this.tools.set(tool.name, tool);
+    options.signal.addEventListener('abort', () => this.tools.delete(tool.name));
+  }
+
+  public install(): this {
+    Object.defineProperty(window, 'toolManager', { value: this, configurable: true });
+    return this;
+  }
+
+  public static uninstall(): void {
+    delete (window as unknown as Record<string, unknown>).toolManager;
+  }
+}
+
 export const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));

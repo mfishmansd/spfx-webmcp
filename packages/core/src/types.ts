@@ -149,6 +149,6 @@ export interface ToolRegistry {
   configure(configuration: Partial<RegistryConfiguration>): void;
   /** The most recently added provider is used. Returns a function that removes it. */
   addConfirmationProvider(provider: ConfirmationProvider): () => void;
-  /** Re-check for `document.modelContext`, for example after loading a polyfill. Returns whether it exists. */
+  /** Re-check for the browser's WebMCP API, for example after loading a polyfill. Returns whether it exists. */
   connectBrowser(): boolean;
 }
