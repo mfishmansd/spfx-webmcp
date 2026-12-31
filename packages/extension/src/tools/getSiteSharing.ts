@@ -1,12 +1,7 @@
 import type { ToolDefinition } from 'spfx-webmcp';
 import { getSp, type SharePointContext } from '../sharepoint/client';
 import { isNotFound } from '../sharepoint/errors';
-import {
-  describePrincipal,
-  EXTERNAL_USER_FILTER,
-  type DescribedPrincipal,
-  type Principal
-} from '../sharepoint/principals';
+import { describePrincipal, EXTERNAL_USER_FILTER, type Principal } from '../sharepoint/principals';
 import { defineTool } from './defineTool';
 
 interface Input {

@@ -488,9 +488,9 @@ describe('read tools', () => {
         ])
         .on('GET', /^web\/sitegroups\(21\)\/users/i, [guest])
         .on('GET', /^web\/sitegroups\(\d+\)\/users/i, [])
-        .on('GET', new RegExp(`^web/getFileById\\('${FILE}'\\)`, 'i'), { Name: 'Plan.docx', ServerRelativeUrl: '/sites/hr/Shared Documents/Plan.docx' })
+        .on('GET', `web/getFileById('${FILE}')`, { Name: 'Plan.docx', ServerRelativeUrl: '/sites/hr/Shared Documents/Plan.docx' })
         .on('GET', /^web\/getFileById/i, { error: 'secret' }, 404)
-        .on('GET', new RegExp(`^web/getFolderById\\('${FOLDER}'\\)`, 'i'), { Name: 'Offers', ServerRelativeUrl: '/sites/hr/Shared Documents/Offers' })
+        .on('GET', `web/getFolderById('${FOLDER}')`, { Name: 'Offers', ServerRelativeUrl: '/sites/hr/Shared Documents/Offers' })
         .on('GET', /^web\/getFolderById/i, { error: 'secret' }, 404)
         .on('GET', 'web', { MembersCanShare: true });
 
