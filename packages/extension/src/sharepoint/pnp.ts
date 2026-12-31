@@ -13,6 +13,7 @@ import '@pnp/sp/profiles';
 import '@pnp/sp/regional-settings';
 import '@pnp/sp/search';
 import '@pnp/sp/security';
+import '@pnp/sp/site-groups';
 import '@pnp/sp/site-users';
 import '@pnp/sp/sites';
 import '@pnp/sp/webs';

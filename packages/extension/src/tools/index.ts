@@ -6,7 +6,9 @@ import { createPageFromTemplate } from './createPageFromTemplate';
 import { getCurrentPage } from './getCurrentPage';
 import { getListSchema } from './getListSchema';
 import { getPageMetadata } from './getPageMetadata';
+import { getSiteAccess } from './getSiteAccess';
 import { getSiteInfo } from './getSiteInfo';
+import { getSiteSharing } from './getSiteSharing';
 import { listNews } from './listNews';
 import { queryList } from './queryList';
 import { resolveUser } from './resolveUser';
@@ -28,6 +30,8 @@ export function createStandardTools(context: SharePointContext): AnyTool[] {
     checkPermission(context),
     resolveUser(context),
     getSiteInfo(context),
+    getSiteAccess(context),
+    getSiteSharing(context),
     listNews(context),
     setPageMetadata(context),
     createPageFromTemplate(context),

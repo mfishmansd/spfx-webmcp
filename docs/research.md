@@ -76,7 +76,7 @@ Tested in headless Chrome 158 and Edge 159 with WebMCP features enabled, and in 
 | 153 | `execute` receives an `AbortSignal` |
 | 155 | `executeTool` takes an object, not a JSON string |
 | 159 / 160 | `outputSchema` added / `waitForToolsUntil` and the `Tool` interface added |
-| Not in a browser we have tested | Specification of 2026-12-24: registration moves to `window.toolManager.registerTool()`, the description and schemas go under `naturalLanguageProperties`, `outputSchema` is required, the boolean hints become `effectHint`, `outputTrustHint` and `audienceHint`, and `ToolSource` replaces `getTools()`. The library registers there when it exists and with `document.modelContext` otherwise. |
+| Not in a browser we have tested | Specification of 2026-12-24: registration moves to `window.toolManager.registerTool()`, the description and schemas go under `naturalLanguageProperties`, `outputSchema` is required, the boolean hints become `effectHint`, `outputTrustHint` and `audienceHint`, and `ToolSource` replaces `getTools()`. On 2026-12-29 the `signal` that unregisters a tool moved from the second argument of `registerTool()` into the tool itself; the library passes it in both places. The library registers there when it exists and with `document.modelContext` otherwise. |
 
 ### Chrome's authoring guidance
 

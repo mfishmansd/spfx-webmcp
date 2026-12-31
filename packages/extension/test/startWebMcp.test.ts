@@ -12,7 +12,9 @@ const READ_TOOLS = [
   'sp.page.getCurrent',
   'sp.page.getMetadata',
   'sp.search.query',
+  'sp.site.getAccess',
   'sp.site.getInfo',
+  'sp.site.getSharing',
   'sp.user.checkPermission',
   'sp.user.resolve'
 ];

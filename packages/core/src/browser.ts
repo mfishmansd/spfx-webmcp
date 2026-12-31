@@ -24,6 +24,7 @@ interface ToolManager {
         };
       };
       execute: Execute;
+      signal: AbortSignal;
     },
     options: { signal: AbortSignal }
   ): Promise<void>;
@@ -155,8 +156,10 @@ export class BrowserMirror {
                 audienceHint: 'user'
               }
             },
-            execute
+            execute,
+            signal
           },
+          // The specification moved `signal` into the tool on 2026-12-29. A browser built before that reads it here.
           { signal }
         );
         return;

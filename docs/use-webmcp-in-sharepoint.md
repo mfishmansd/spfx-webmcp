@@ -6,7 +6,7 @@ last_modified_at: 2026-12-14
 
 # How to use WebMCP in SharePoint
 
-**To use WebMCP in SharePoint, deploy an SPFx extension that registers tools on each page, then open the site in a browser and agent that support WebMCP.** The open-source [spfx-webmcp](https://github.com/mfishmansd/spfx-webmcp) extension provides thirteen SharePoint tools. It requests no API permissions.
+**To use WebMCP in SharePoint, deploy an SPFx extension that registers tools on each page, then open the site in a browser and agent that support WebMCP.** The open-source [spfx-webmcp](https://github.com/mfishmansd/spfx-webmcp) extension provides fifteen SharePoint tools. It requests no API permissions.
 
 ## 1. Build the package
 
@@ -66,6 +66,8 @@ Claude in Chrome does not find WebMCP tools by itself, so start with this prompt
 | `sp.user.checkPermission` | Read | Whether the user may do something on a site, list, item or page |
 | `sp.user.resolve` | Read | Finds people by name or email |
 | `sp.site.getInfo` | Read | Site details and its lists and libraries |
+| `sp.site.getAccess` | Read | Who has access to the site or a list, and through which groups |
+| `sp.site.getSharing` | Read | External users, and sharing links with what they open |
 | `sp.news.list` | Read | Latest news on the site or across its hub |
 | `sp.page.setMetadata` | Write | Changes a page's title, description or other columns |
 | `sp.page.createFromTemplate` | Write | Creates a draft page from a template |

@@ -35,13 +35,14 @@ interface ManagedTool {
     annotations: Record<string, string>;
   };
   execute(input: unknown, options?: { signal?: AbortSignal }): Promise<unknown>;
+  readonly signal: AbortSignal;
 }
 
-/** Follows the specification of 2026-12-24. No browser had it when this was written. */
+/** Follows the specification of 2026-12-29, which takes `signal` in the tool. No browser we could test had it. */
 export class FakeToolManager {
   public readonly tools = new Map<string, ManagedTool>();
 
-  public async registerTool(tool: ManagedTool, options: { signal: AbortSignal }): Promise<void> {
+  public async registerTool(tool: ManagedTool): Promise<void> {
     if (this.tools.has(tool.name)) {
       throw new DOMException('Duplicate tool name', 'InvalidStateError');
     }
@@ -49,7 +50,7 @@ export class FakeToolManager {
       throw new TypeError('outputSchema is required');
     }
     this.tools.set(tool.name, tool);
-    options.signal.addEventListener('abort', () => this.tools.delete(tool.name));
+    tool.signal.addEventListener('abort', () => this.tools.delete(tool.name));
   }
 
   public install(): this {

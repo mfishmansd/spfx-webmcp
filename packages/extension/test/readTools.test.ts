@@ -348,6 +348,199 @@ describe('read tools', () => {
     });
   });
 
+  describe('sp.site.getAccess', () => {
+    const user = (Title: string, LoginName: string, extra: object = {}): object => ({
+      Id: 1,
+      Title,
+      LoginName,
+      PrincipalType: 1,
+      Email: `${Title.toLowerCase()}@contoso.com`,
+      ...extra
+    });
+    const role = (Name: string, RoleTypeKind: number, Hidden: boolean = false): object => ({
+      Name,
+      RoleTypeKind,
+      Hidden
+    });
+
+    it('returns admins, groups with members, direct access and lists with their own permissions', async () => {
+      sharePoint
+        .on('GET', /^web\/roleassignments\?\$expand=Member\/Users,RoleDefinitionBindings&\$top=500$/i, [
+          {
+            Member: {
+              Id: 3,
+              Title: 'HR Owners',
+              LoginName: 'HR Owners',
+              PrincipalType: 8,
+              Users: [
+                user('Ada', 'i:0#.f|membership|ada@contoso.com'),
+                { Id: 9, Title: 'HR Owners', LoginName: 'c:0o.c|federateddirectoryclaimprovider|1234_o', PrincipalType: 4 }
+              ]
+            },
+            RoleDefinitionBindings: [role('Full Control', 5)]
+          },
+          {
+            Member: { Id: 4, Title: 'Everyone except external users', LoginName: 'c:0-.f|rolemanager|spo-grid-all-users/1', PrincipalType: 4 },
+            RoleDefinitionBindings: [role('Read', 2)]
+          },
+          {
+            Member: user('Guest', 'i:0#.f|membership|guest_fabrikam.com#ext#@contoso.onmicrosoft.com'),
+            RoleDefinitionBindings: [role('Edit', 6), role('Limited Access', 1, true)]
+          },
+          {
+            Member: { Id: 8, Title: 'SharingLinks.x.OrganizationView.y', LoginName: 'SharingLinks.x', PrincipalType: 8, Users: [] },
+            RoleDefinitionBindings: [role('Limited Access', 1, true)]
+          }
+        ])
+        .on('GET', /^web\/siteusers\?\$filter=IsSiteAdmin\+eq\+true/i, [user('Ada', 'i:0#.f|membership|ada@contoso.com')])
+        .on('GET', 'web/lists', [
+          { Id: 'a', Title: 'Documents', HasUniqueRoleAssignments: false },
+          { Id: 'b', Title: 'Salaries', HasUniqueRoleAssignments: true }
+        ])
+        .on('GET', 'web', { Title: 'HR', HasUniqueRoleAssignments: true });
+
+      expect(await run('sp.site.getAccess')).toEqual({
+        ok: true,
+        data: {
+          scope: { type: 'site', title: 'HR', inheritsFromParentSite: false },
+          siteAdmins: [{ name: 'Ada', type: 'user', email: 'ada@contoso.com' }],
+          access: [
+            {
+              name: 'HR Owners',
+              type: 'sharePointGroup',
+              roles: ['Full Control'],
+              members: [
+                { name: 'Ada', type: 'user', email: 'ada@contoso.com' },
+                { name: 'HR Owners', type: 'microsoft365Group' }
+              ]
+            },
+            { name: 'Everyone except external users', type: 'everyoneExceptExternalUsers', roles: ['Read'] },
+            { name: 'Guest', type: 'user', email: 'guest@contoso.com', external: true, roles: ['Edit'] }
+          ],
+          limitedAccessOnly: 1,
+          note: expect.stringMatching(/^Members of Microsoft 365 groups.* sp\.site\.getSharing lists the links\.$/),
+          listsWithOwnPermissions: [{ id: 'b', title: 'Salaries' }]
+        }
+      });
+    });
+
+    it('returns one list and says whether it inherits from the site', async () => {
+      sharePoint
+        .on('GET', "web/lists/getByTitle('Tasks')/roleAssignments", [
+          { Member: user('Ada', 'i:0#.f|membership|ada@contoso.com'), RoleDefinitionBindings: [role('Contribute', 3)] }
+        ])
+        .on('GET', "web/lists/getByTitle('Tasks')", { Title: 'Tasks', HasUniqueRoleAssignments: true });
+
+      expect(await run('sp.site.getAccess', { list: 'Tasks' })).toEqual({
+        ok: true,
+        data: {
+          scope: { type: 'list', title: 'Tasks', inheritsFromSite: false },
+          access: [{ name: 'Ada', type: 'user', email: 'ada@contoso.com', roles: ['Contribute'] }]
+        }
+      });
+    });
+
+    it('lists at most 25 members of a group', async () => {
+      const Users = Array.from({ length: 26 }, (_, index) => user(`U${index}`, `i:0#.f|membership|u${index}`));
+      sharePoint
+        .on('GET', 'web/roleAssignments', [
+          { Member: { Id: 3, Title: 'Members', LoginName: 'Members', PrincipalType: 8, Users }, RoleDefinitionBindings: [role('Edit', 6)] }
+        ])
+        .on('GET', 'web/siteUsers', [])
+        .on('GET', 'web/lists', [])
+        .on('GET', 'web', { Title: 'HR', HasUniqueRoleAssignments: true });
+      const result = (await run('sp.site.getAccess')) as { data: { access: { members: object[]; moreMembers: boolean }[] } };
+      expect(result.data.access[0].members).toHaveLength(25);
+      expect(result.data.access[0].moreMembers).toBe(true);
+    });
+
+    it('tells people who may not see permissions that they lack permission', async () => {
+      sharePoint
+        .on('GET', 'web/roleAssignments', { error: 'secret' }, 403)
+        .on('GET', 'web/siteUsers', [])
+        .on('GET', 'web/lists', [])
+        .on('GET', 'web', { Title: 'HR', HasUniqueRoleAssignments: true });
+      expect(await run('sp.site.getAccess')).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+    });
+  });
+
+  describe('sp.site.getSharing', () => {
+    const FILE = '11111111-1111-1111-1111-111111111111';
+    const FOLDER = '22222222-2222-2222-2222-222222222222';
+    const ITEM = '33333333-3333-3333-3333-333333333333';
+    const LINK = '99999999-9999-9999-9999-999999999999';
+    const guest = {
+      Id: 12,
+      Title: 'Guest',
+      Email: 'guest@fabrikam.com',
+      LoginName: 'i:0#.f|membership|guest_fabrikam.com#ext#@contoso.onmicrosoft.com',
+      PrincipalType: 1
+    };
+
+    it('returns external users and sharing links, widest first, with what they open', async () => {
+      sharePoint
+        .on('GET', /^web\/siteusers\?\$filter=substringof\('#ext#',LoginName\)\+or\+substringof\('urn:spo:guest',LoginName\)/i, [guest])
+        .on('GET', /^web\/sitegroups\?\$select=Id,Title&\$filter=startswith\(Title,'SharingLinks\.'\)/i, [
+          { Id: 20, Title: `SharingLinks.${FILE}.OrganizationView.${LINK}` },
+          { Id: 21, Title: `SharingLinks.${FOLDER}.Flexible.${LINK}` },
+          { Id: 22, Title: `SharingLinks.${ITEM.toUpperCase()}.AnonymousEdit.${LINK}` },
+          { Id: 23, Title: 'Not a link' }
+        ])
+        .on('GET', /^web\/sitegroups\(21\)\/users/i, [guest])
+        .on('GET', /^web\/sitegroups\(\d+\)\/users/i, [])
+        .on('GET', new RegExp(`^web/getFileById\\('${FILE}'\\)`, 'i'), { Name: 'Plan.docx', ServerRelativeUrl: '/sites/hr/Shared Documents/Plan.docx' })
+        .on('GET', /^web\/getFileById/i, { error: 'secret' }, 404)
+        .on('GET', new RegExp(`^web/getFolderById\\('${FOLDER}'\\)`, 'i'), { Name: 'Offers', ServerRelativeUrl: '/sites/hr/Shared Documents/Offers' })
+        .on('GET', /^web\/getFolderById/i, { error: 'secret' }, 404)
+        .on('GET', 'web', { MembersCanShare: true });
+
+      expect(await run('sp.site.getSharing')).toEqual({
+        ok: true,
+        data: {
+          membersCanShare: true,
+          externalUsers: [{ name: 'Guest', type: 'user', email: 'guest@fabrikam.com', external: true }],
+          linkCounts: { anyone: 1, specificPeople: 1, organization: 1, other: 0 },
+          links: [
+            { scope: 'anyone', access: 'edit', itemId: ITEM },
+            {
+              scope: 'specificPeople',
+              name: 'Offers',
+              path: '/sites/hr/Shared Documents/Offers',
+              people: [{ name: 'Guest', type: 'user', email: 'guest@fabrikam.com', external: true }]
+            },
+            { scope: 'organization', access: 'view', name: 'Plan.docx', path: '/sites/hr/Shared Documents/Plan.docx' }
+          ],
+          note: expect.any(String)
+        }
+      });
+      expect(sharePoint.batches).toBe(2);
+    });
+
+    it('describes only as many links as asked for, and makes no further request when there are none', async () => {
+      sharePoint
+        .on('GET', 'web/siteUsers', [])
+        .on('GET', /^web\/sitegroups\(\d+\)\/users/i, [])
+        .on('GET', 'web/siteGroups', [
+          { Id: 20, Title: `SharingLinks.${FILE}.OrganizationView.${LINK}` },
+          { Id: 22, Title: `SharingLinks.${FILE}.AnonymousView.${LINK}` }
+        ])
+        .on('GET', /^web\/getFileById/i, { Name: 'Plan.docx', ServerRelativeUrl: '/sites/hr/Plan.docx' })
+        .on('GET', 'web', { MembersCanShare: false });
+      expect(await run('sp.site.getSharing', { top: 1 })).toMatchObject({
+        data: {
+          linkCounts: { anyone: 1, organization: 1 },
+          links: [{ scope: 'anyone', access: 'view', name: 'Plan.docx' }],
+          moreLinks: true
+        }
+      });
+
+      sharePoint.override('GET', 'web/siteGroups', []);
+      sharePoint.batches = 0;
+      expect(await run('sp.site.getSharing')).toMatchObject({ data: { membersCanShare: false, links: [] } });
+      expect(sharePoint.batches).toBe(0);
+    });
+  });
+
   it('keeps names and descriptions within the sizes agents handle well', () => {
     for (const tool of registry.list()) {
       expect(tool.name.length).toBeLessThanOrEqual(30);

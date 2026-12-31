@@ -357,6 +357,15 @@ describe('tool registry', () => {
       expect(Array.from(manager.tools.keys())).toEqual(['test.write']);
     });
 
+    it('also passes the signal as an option, where the specification had it until 2026-12-29', async () => {
+      const manager = new FakeToolManager().install();
+      const registerTool = jest.spyOn(manager, 'registerTool');
+      registry.register(readTool(), { owner: 'a' });
+      await flush();
+      const [tool, options] = registerTool.mock.calls[0] as unknown as [{ signal: AbortSignal }, { signal: AbortSignal }];
+      expect(options.signal).toBe(tool.signal);
+    });
+
     it('works with window.toolManager alone', async () => {
       const manager = new FakeToolManager().install();
       registry.register(readTool(), { owner: 'a' });
